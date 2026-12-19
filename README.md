@@ -66,7 +66,7 @@ Next.js 15 (App Router, RSC)  ──┐
 
 Estas são as partes em que o "porquê" importa mais que o "o quê":
 
-- **Modelo de confiança por dispositivo.** O `middleware.ts` libera escrita só em dispositivos marcados como confiáveis — no celular o app fica **somente-leitura** por padrão. A confiança é um cookie assinado com **HMAC-SHA256** (`lib/crypto.ts`), validado server-side via Web Crypto pra rodar igual no edge e no node.
+- **Modelo de confiança por dispositivo.** O `middleware.ts` libera escrita só em dispositivos marcados como confiáveis — no celular o app fica **somente-leitura** por padrão. A confiança é um cookie assinado com **HMAC-SHA256** (`lib/crypto.ts`), validado server-side via Web Crypto pra rodar igual no edge e no Node.
 - **Diário com PIN de dois níveis.** Um hash destrava a *leitura*, outro destrava a *escrita* — separados de propósito, pra você poder revisitar o diário sem habilitar edição num aparelho emprestado.
 - **Brute-force barrado no servidor.** O PIN tem **rate limit no banco** (`pin_attempts` + `pin_locked_until`): depois de N erros, o destrave trava por minutos. Não dá pra forçar pelo client.
 - **Notificações como dados, não código.** Os lembretes do bot usam **templates no Postgres** com sintaxe `{{variavel}}` — dá pra editar o texto na UI e publicar sem deploy. Cada variável some sozinha quando não tem dado.
