@@ -32,7 +32,7 @@ export function DailyForm({ defaultValues, onDone }: Props) {
   return (
     <form action={submit} className="space-y-3 text-sm">
       {defaultValues?.id ? <input type="hidden" name="id" value={defaultValues.id} /> : null}
-      <div className="grid grid-cols-[110px_64px_1fr] gap-2">
+      <div className="grid grid-cols-2 gap-2 sm:grid-cols-[110px_64px_1fr]">
         <TimePicker
           name="time_slot"
           defaultValue={defaultValues?.time_slot?.slice(0, 5) ?? "07:00"}
@@ -45,7 +45,7 @@ export function DailyForm({ defaultValues, onDone }: Props) {
           required
           maxLength={120}
           defaultValue={defaultValues?.title ?? ""}
-          className={inputCls}
+          className={`${inputCls} col-span-2 sm:col-span-1`}
           style={inputStyle}
         />
       </div>
@@ -61,8 +61,7 @@ export function DailyForm({ defaultValues, onDone }: Props) {
       <button
         type="submit"
         disabled={pending}
-        className="w-full rounded-lg px-4 py-2 font-semibold text-white disabled:opacity-50"
-        style={{ background: "var(--gradient-brand)" }}
+        className="btn-liquid-primary min-h-[44px] w-full rounded-lg px-4 py-2.5 font-semibold disabled:opacity-50"
       >
         {pending ? "Salvando..." : defaultValues?.id ? "Atualizar" : "Adicionar"}
       </button>
@@ -70,7 +69,8 @@ export function DailyForm({ defaultValues, onDone }: Props) {
   );
 }
 
-const inputCls = "w-full rounded-lg border px-3 py-2 outline-none transition focus:ring-2";
+const inputCls =
+  "min-h-[44px] w-full rounded-lg border px-3 py-2 text-base outline-none transition focus:ring-2 sm:min-h-0 sm:text-sm";
 const inputStyle: React.CSSProperties = {
   background: "var(--color-card)",
   borderColor: "var(--color-border)",

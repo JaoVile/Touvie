@@ -76,16 +76,27 @@ export const metadata: Metadata = {
         : "http://localhost:3007"),
   ),
   title: "Touvie",
+  applicationName: "Touvie",
   description: "Tudo da sua vida — rotina, metas, finanças, treino, diário e mais.",
   manifest: "/manifest.json",
+  formatDetection: {
+    telephone: false,
+  },
   appleWebApp: {
     capable: true,
     statusBarStyle: "black-translucent",
     title: "Touvie",
   },
+  other: {
+    "apple-mobile-web-app-capable": "yes",
+  },
   icons: {
-    icon: "/brand/touvie-icon.svg",
-    apple: "/icons/apple-touch-icon.png",
+    icon: [
+      { url: "/brand/touvie-icon.svg", type: "image/svg+xml" },
+      { url: "/icons/icon-192.png", sizes: "192x192", type: "image/png" },
+      { url: "/icons/icon-512.png", sizes: "512x512", type: "image/png" },
+    ],
+    apple: [{ url: "/icons/apple-touch-icon.png", sizes: "180x180", type: "image/png" }],
   },
 };
 
@@ -94,6 +105,7 @@ export const viewport: Viewport = {
   width: "device-width",
   initialScale: 1,
   viewportFit: "cover",
+  interactiveWidget: "resizes-content",
 };
 
 async function loadUserTheme(): Promise<string> {

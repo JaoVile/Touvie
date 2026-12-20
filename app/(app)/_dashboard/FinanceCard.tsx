@@ -17,7 +17,7 @@ export function FinanceCard({
 }) {
   return (
     <FoldCard index={4}>
-      <CardHead icon={Wallet} title="Mês corrente" />
+      <CardHead icon={Wallet} title="Mês corrente" tone="emerald" />
       {!hasTransactions ? (
         <EmptyState href="/financas" label="Lançar">
           Nenhum lançamento neste mês.

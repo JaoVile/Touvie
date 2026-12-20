@@ -67,7 +67,7 @@ export function NavCustomizer({ current }: { current: string[] | null }) {
                 aria-pressed={on}
                 className={cn(
                   "flex w-full flex-col items-center gap-1 rounded-xl border px-1 py-2.5 text-[11px] font-medium transition",
-                  on ? "gradient-brand text-white" : "opacity-70 hover:opacity-100",
+                  on ? "btn-liquid-primary" : "focus-gold opacity-70 hover:opacity-100",
                   blocked && "cursor-not-allowed opacity-30 hover:opacity-30",
                 )}
                 style={{ borderColor: "var(--color-border)" }}

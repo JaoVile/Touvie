@@ -1,3 +1,11 @@
+export {
+  AnimatedList,
+  AnimatedListItem,
+  type AnimatedListItemProps,
+  type AnimatedListProps,
+} from "./AnimatedList";
+export { GlassSpotlight } from "./GlassSpotlight";
+export { LuminousType, type LuminousTypeProps } from "./LuminousType";
 export { MotionAccordion, type MotionAccordionProps } from "./MotionAccordion";
 export { MotionCheckbox, type MotionCheckboxProps } from "./MotionCheckbox";
 export { MotionIcon, type MotionIconPreset, type MotionIconProps } from "./MotionIcon";

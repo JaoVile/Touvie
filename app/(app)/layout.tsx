@@ -1,3 +1,4 @@
+import { AmbientAura } from "@/components/AmbientAura";
 import { FloatingToube } from "@/components/FloatingToube";
 import { InstallPrompt } from "@/components/InstallPrompt";
 import { Nav } from "@/components/Nav";
@@ -6,6 +7,7 @@ import { ScrollProgress } from "@/components/ScrollProgress";
 import { SideLabel } from "@/components/SideLabel";
 import { SoundscapeLayer } from "@/components/SoundscapeLayer";
 import { FocusQuest } from "@/components/focus-quest/FocusQuest";
+import { GlassSpotlight } from "@/components/motion";
 import { startOfTodayBRTUTC } from "@/lib/datetime";
 import { getUserClaims } from "@/lib/supabase/auth";
 import { createClient } from "@/lib/supabase/server";
@@ -52,15 +54,17 @@ export default async function AppLayout({ children }: { children: ReactNode }) {
   }
 
   return (
-    <div className="flex min-h-screen flex-col">
+    <div className="flex min-h-dvh flex-col">
+      <AmbientAura />
+      <GlassSpotlight />
       <SoundscapeLayer />
       {focusEnabled && <FocusQuest initial={todayQuest} />}
       <ScrollProgress />
       <SideLabel />
       <Nav primary={navPrimary} />
       <main
-        className="mx-auto w-full max-w-7xl flex-1 px-4 pt-12 sm:px-6"
-        style={{ paddingBottom: "calc(5.5rem + env(safe-area-inset-bottom))" }}
+        className="mx-auto w-full max-w-7xl flex-1 pt-[max(0.75rem,env(safe-area-inset-top))] pr-[max(0.75rem,env(safe-area-inset-right))] pl-[max(0.75rem,env(safe-area-inset-left))] sm:px-6 sm:pt-10"
+        style={{ paddingBottom: "calc(4.75rem + env(safe-area-inset-bottom))" }}
       >
         <PillarNav />
         {children}

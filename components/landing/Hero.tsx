@@ -10,6 +10,7 @@ import {
   useRef,
   useState,
 } from "react";
+import { MeshHeadline } from "./MeshHeadline";
 import "./orbit-hero.css";
 
 type CardIcon = "rotina" | "financas" | "metas" | "treino" | "dieta" | "notas" | "diario";
@@ -468,10 +469,10 @@ export function Hero() {
             <span aria-hidden="true" className="oh-eyebrow-line" />
           </p>
 
-          <h1 className="oh-h1">
+          <MeshHeadline>
             <span className="oh-l1">Tudo da sua vida,</span>
-            <span className="oh-l2 gradient-text">em um só lugar.</span>
-          </h1>
+            <span className="oh-l2">em um só lugar.</span>
+          </MeshHeadline>
 
           <p className="oh-sub">
             Rotina, finanças, treino, diário e mais:

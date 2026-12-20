@@ -1,21 +1,25 @@
 "use client";
 
+import { VieOrb } from "@/components/VieOrb";
+import { LuminousType } from "@/components/motion";
+import { useMotionDisabled } from "@/components/motion/useMotionEnabled";
 import { EMPTY_PLAN, type Plan } from "@/lib/planos-draft";
 import { DESTRUCTIVE_ACTIONS, type ToubeAction } from "@/lib/toube";
 import { toubeVoice } from "@/lib/toube-voice";
 import {
+  ArrowUp,
   Check,
   Dumbbell,
   Mic,
   Paperclip,
   Pencil,
   RefreshCw,
-  Sparkles,
   Square,
   Volume2,
   VolumeX,
   X,
 } from "lucide-react";
+import { AnimatePresence, motion } from "motion/react";
 import { useTranslations } from "next-intl";
 import { useRouter } from "next/navigation";
 import type { ClipboardEvent, KeyboardEvent } from "react";
@@ -36,8 +40,51 @@ export type Message = {
   id?: string;
   role: "user" | "assistant";
   content: string;
+  created_at?: string;
   proposals?: Proposal[];
 };
+
+function DoubleCheckIcon({ className = "size-3.5" }: { className?: string }) {
+  return (
+    <svg
+      aria-hidden="true"
+      className={className}
+      viewBox="0 0 16 11"
+      fill="currentColor"
+      xmlns="http://www.w3.org/2000/svg"
+    >
+      <path d="M11.045 0.584961L11.9883 1.52829L5.85833 7.65829L2.55833 4.35829L3.50167 3.41496L5.85833 5.77163L11.045 0.584961ZM14.345 0.584961L15.2883 1.52829L9.15833 7.65829L8.215 6.71496L14.345 0.584961ZM9.15833 9.54496L5.85833 6.24496L6.80167 5.30163L9.15833 7.65829L14.345 2.47163L15.2883 3.41496L9.15833 9.54496Z" />
+    </svg>
+  );
+}
+
+function formatMessageTime(iso?: string): string | null {
+  if (!iso) return null;
+  const d = new Date(iso);
+  if (Number.isNaN(d.getTime())) return null;
+  return d.toLocaleTimeString(undefined, { hour: "2-digit", minute: "2-digit" });
+}
+
+function dayKey(iso?: string): string | null {
+  if (!iso) return null;
+  const d = new Date(iso);
+  if (Number.isNaN(d.getTime())) return null;
+  return `${d.getFullYear()}-${d.getMonth()}-${d.getDate()}`;
+}
+
+function formatDayLabel(iso: string, todayLabel: string): string {
+  const d = new Date(iso);
+  if (Number.isNaN(d.getTime())) return todayLabel;
+  const now = new Date();
+  if (
+    d.getFullYear() === now.getFullYear() &&
+    d.getMonth() === now.getMonth() &&
+    d.getDate() === now.getDate()
+  ) {
+    return todayLabel;
+  }
+  return d.toLocaleDateString(undefined, { day: "2-digit", month: "short" });
+}
 
 type Attachment = { kind: string; name: string; text: string };
 
@@ -130,6 +177,7 @@ export function ToubeConversation({
   variant,
   sessionId,
   summary,
+  onSendingChange,
 }: {
   initial: Message[];
   variant: "page" | "panel";
@@ -137,9 +185,11 @@ export function ToubeConversation({
   // Resumo rolante da sessão (Task 1/3) — quando presente, vira uma bolha fixa
   // no topo da lista pra dar contexto do que já rolou antes da poda.
   summary?: string | null;
+  onSendingChange?: (sending: boolean) => void;
 }) {
   const router = useRouter();
   const t = useTranslations("toube");
+  const motionDisabled = useMotionDisabled();
   const [messages, setMessages] = useState<Message[]>(initial);
   const [input, setInput] = useState("");
   const [sending, setSending] = useState(false);
@@ -174,13 +224,13 @@ export function ToubeConversation({
   // Auto-grow do textarea do composer: 1 linha em repouso, cresce com o texto
   // até o teto de 160px (= max-h-40). Overflow fica escondido abaixo do teto —
   // com rows fixo o browser renderiza scrollbar interna (setinhas) e corta o texto.
-  // biome-ignore lint/correctness/useExhaustiveDependencies: input é o gatilho — o efeito só lê o DOM, mas precisa rodar a cada mudança de texto (inclusive setInput programático da transcrição)
   useEffect(() => {
     const el = inputRef.current;
     if (!el) return;
     el.style.height = "auto";
-    el.style.height = `${Math.min(el.scrollHeight, 160)}px`;
-    el.style.overflowY = el.scrollHeight > 160 ? "auto" : "hidden";
+    const nextHeight = input ? Math.min(el.scrollHeight, 160) : 36;
+    el.style.height = `${nextHeight}px`;
+    el.style.overflowY = input && el.scrollHeight > 160 ? "auto" : "hidden";
   }, [input]);
 
   // Voz do Toube (TTS do navegador). Sincroniza suporte/estado só no cliente
@@ -265,8 +315,12 @@ export function ToubeConversation({
 
   // biome-ignore lint/correctness/useExhaustiveDependencies: messages/sending são gatilhos de rolagem — o efeito só lê endRef, mas queremos rolar até o fim ao chegar mensagem nova ou surgir o "digitando"
   useEffect(() => {
-    endRef.current?.scrollIntoView({ behavior: "smooth" });
-  }, [messages, sending]);
+    endRef.current?.scrollIntoView({ behavior: motionDisabled ? "auto" : "smooth" });
+  }, [messages, sending, motionDisabled]);
+
+  useEffect(() => {
+    onSendingChange?.(sending);
+  }, [sending, onSendingChange]);
 
   async function send() {
     const typed = input.trim();
@@ -278,7 +332,10 @@ export function ToubeConversation({
     setError(undefined);
     setInput("");
     setAttachment(undefined);
-    setMessages((m) => [...m, { role: "user", content: text }]);
+    setMessages((m) => [
+      ...m,
+      { role: "user", content: text, created_at: new Date().toISOString() },
+    ]);
     setSending(true);
     toubeVoice.prime(); // acorda o áudio já no envio — a fala entra sem engasgo
     try {
@@ -297,7 +354,10 @@ export function ToubeConversation({
         if (!res.ok) throw new Error(data.error ?? t("errPlan"));
         setPlan(data.plan);
         setPlanDone(undefined);
-        setMessages((m) => [...m, { role: "assistant", content: data.reply }]);
+        setMessages((m) => [
+          ...m,
+          { role: "assistant", content: data.reply, created_at: new Date().toISOString() },
+        ]);
         toubeVoice.speak(data.reply);
         setPlanHistory((h) => [
           ...h,
@@ -328,6 +388,7 @@ export function ToubeConversation({
           id: data.assistant_message_id ?? undefined,
           role: "assistant",
           content: data.reply,
+          created_at: new Date().toISOString(),
           proposals,
         });
         return copy;
@@ -373,6 +434,7 @@ export function ToubeConversation({
           id: data.assistant_message_id ?? undefined,
           role: "assistant",
           content: data.reply,
+          created_at: new Date().toISOString(),
           proposals: parseProposals(data),
         },
       ]);
@@ -406,6 +468,7 @@ export function ToubeConversation({
           id: data.assistant_message_id ?? undefined,
           role: "assistant",
           content: data.reply,
+          created_at: new Date().toISOString(),
           proposals: parseProposals(data),
         },
       ]);
@@ -540,353 +603,417 @@ export function ToubeConversation({
     attachFile(file);
   }
 
-  // Balões estilo mensageiro: bem arredondados, com UM canto fechado (o de baixo,
-  // do lado de quem falou) fazendo o "rabinho". Sombra sutil pra chique. A largura
-  // máxima fica no wrapper da LINHA (que também carrega o lápis de editar).
+  // Balões Liquid Glass estilo messenger: bem arredondados, com o canto inferior
+  // do lado de quem falou mais fechado.
   const bubbleBase =
-    "whitespace-pre-wrap rounded-3xl px-4 py-2.5 text-sm leading-relaxed shadow-sm";
+    "vie-bubble whitespace-pre-wrap break-words rounded-[20px] px-3.5 py-2.5 text-sm leading-relaxed";
   const isPanel = variant === "panel";
+  const hasDraft = Boolean(input.trim() || attachment);
+  const bubbleSpring = { type: "spring" as const, stiffness: 400, damping: 28, mass: 0.8 };
 
   const inputBar = (
-    <div
-      className={`toube-composer flex items-end gap-1 rounded-3xl border p-2 transition-colors ${
-        isPanel ? "" : "sticky bottom-4"
-      }`}
-      style={{ background: "var(--color-bg-elevated)" }}
-    >
-      <button
-        type="button"
-        onClick={() => fileRef.current?.click()}
-        disabled={busy || recording}
-        title={t("tAttach")}
-        className="rounded-full p-2 transition-colors hover:bg-[var(--color-card)] disabled:opacity-40"
-        style={{ color: "var(--color-fg-muted)" }}
-      >
-        <Paperclip className="size-4" />
-      </button>
-      <button
-        type="button"
-        onClick={togglePlanMode}
-        disabled={busy || recording}
-        title={planMode ? t("tPlanOn") : t("tPlanOff")}
-        className="rounded-full p-2 transition-colors hover:bg-[var(--color-card)] disabled:opacity-40"
-        style={
-          planMode
-            ? { color: "#fff", background: "var(--gradient-brand)" }
-            : { color: "var(--color-fg-muted)" }
-        }
-      >
-        <Dumbbell className="size-4" />
-      </button>
-      <input
-        ref={fileRef}
-        type="file"
-        accept="image/*,application/pdf,text/plain,text/markdown,.md,.txt"
-        hidden
-        onChange={(e) => e.target.files?.[0] && attachFile(e.target.files[0])}
-      />
-      <textarea
-        ref={inputRef}
-        value={input}
-        onChange={(e) => setInput(e.target.value)}
-        onKeyDown={onKeyDown}
-        onPaste={onPaste}
-        rows={1}
-        placeholder={
-          recording
-            ? t("phRecording")
-            : transcribing
-              ? t("phTranscribing")
-              : attaching
-                ? t("phAttaching")
-                : planMode
-                  ? t("phPlan")
-                  : isPanel
-                    ? t("phPanel")
-                    : t("phPage")
-        }
-        className="max-h-40 flex-1 resize-none overflow-y-hidden bg-transparent px-2 py-1.5 text-sm outline-none"
-        style={{ color: "var(--color-fg)" }}
-      />
-      {micOk ? (
+    <div className={isPanel ? "pt-1" : "px-2 pt-1 pb-2 sm:px-5 sm:pb-4"}>
+      <div className="vie-composer flex items-end gap-0.5 rounded-[28px] p-1 sm:gap-1 sm:p-1.5 sm:pl-2">
         <button
           type="button"
-          onClick={recording ? stopRecording : startRecording}
-          disabled={busy || startingRec}
-          title={recording ? t("tStopRec") : t("tRec")}
-          className="rounded-full p-2 transition-colors hover:bg-[var(--color-card)] disabled:opacity-40"
-          style={{ color: recording ? "var(--color-danger)" : "var(--color-fg-muted)" }}
+          onClick={() => fileRef.current?.click()}
+          disabled={busy || recording}
+          title={t("tAttach")}
+          aria-label={t("tAttach")}
+          className="focus-gold flex size-9 shrink-0 items-center justify-center rounded-full transition-colors hover:bg-white/10 disabled:opacity-40"
+          style={{ color: "rgb(236 242 255 / 0.78)" }}
         >
-          {recording ? <Square className="size-4" /> : <Mic className="size-4" />}
+          <Paperclip className="size-4" />
         </button>
-      ) : null}
-      {voiceSupported ? (
         <button
           type="button"
-          onClick={toggleVoice}
-          title={voiceOn ? t("tVoiceOff") : t("tVoiceOn")}
-          aria-pressed={voiceOn}
-          className="rounded-full p-2 transition-colors hover:bg-[var(--color-card)]"
-          style={{ color: voiceOn ? "var(--color-accent)" : "var(--color-fg-muted)" }}
+          onClick={togglePlanMode}
+          disabled={busy || recording}
+          title={planMode ? t("tPlanOn") : t("tPlanOff")}
+          aria-label={planMode ? t("tPlanOn") : t("tPlanOff")}
+          aria-pressed={planMode}
+          className="focus-gold flex size-9 shrink-0 items-center justify-center rounded-full transition-all hover:bg-white/10 disabled:opacity-40"
+          style={
+            planMode
+              ? {
+                  color: "#fffdf7",
+                  background: "linear-gradient(135deg, #d4a22a 0%, #4c86ef 100%)",
+                  boxShadow: "inset 0 1px 0 rgb(255 255 255 / 0.4)",
+                }
+              : { color: "rgb(236 242 255 / 0.78)" }
+          }
         >
-          {voiceOn ? <Volume2 className="size-4" /> : <VolumeX className="size-4" />}
+          <Dumbbell className="size-4" />
         </button>
-      ) : null}
-      <button
-        type="button"
-        onClick={send}
-        disabled={busy || recording || (!input.trim() && !attachment)}
-        className="rounded-full px-4 py-2 text-sm font-semibold text-white shadow-sm transition-transform hover:enabled:scale-[1.03] active:enabled:scale-95 disabled:opacity-40"
-        style={{ background: "var(--gradient-brand)" }}
-      >
-        {t("send")}
-      </button>
+        <input
+          ref={fileRef}
+          type="file"
+          accept="image/*,application/pdf,text/plain,text/markdown,.md,.txt"
+          hidden
+          onChange={(e) => e.target.files?.[0] && attachFile(e.target.files[0])}
+        />
+        <textarea
+          ref={inputRef}
+          value={input}
+          onChange={(e) => setInput(e.target.value)}
+          onKeyDown={onKeyDown}
+          onPaste={onPaste}
+          rows={1}
+          placeholder={
+            recording
+              ? t("phRecording")
+              : transcribing
+                ? t("phTranscribing")
+                : attaching
+                  ? t("phAttaching")
+                  : planMode
+                    ? t("phPlan")
+                    : isPanel
+                      ? t("phPanel")
+                      : t("phPage")
+          }
+          className="max-h-40 min-w-0 flex-1 resize-none overflow-y-hidden bg-transparent px-1 py-2 text-base leading-5 text-[#f8fafc] outline-none placeholder:whitespace-nowrap placeholder:text-[rgb(226_234_250_/_0.62)] sm:px-2 sm:text-sm"
+        />
+        {voiceSupported ? (
+          <button
+            type="button"
+            onClick={toggleVoice}
+            title={voiceOn ? t("tVoiceOff") : t("tVoiceOn")}
+            aria-label={voiceOn ? t("tVoiceOff") : t("tVoiceOn")}
+            aria-pressed={voiceOn}
+            className="focus-gold flex size-9 shrink-0 items-center justify-center rounded-full transition-colors hover:bg-white/10"
+            style={{ color: voiceOn ? "#f7dc84" : "rgb(236 242 255 / 0.72)" }}
+          >
+            {voiceOn ? <Volume2 className="size-4" /> : <VolumeX className="size-4" />}
+          </button>
+        ) : null}
+        {recording ? (
+          <button
+            type="button"
+            onClick={stopRecording}
+            title={t("tStopRec")}
+            aria-label={t("tStopRec")}
+            className="vie-send-orb vie-send-orb--recording focus-gold flex size-10 shrink-0 items-center justify-center rounded-full"
+          >
+            <Square className="size-3.5 fill-current" />
+          </button>
+        ) : hasDraft || !micOk ? (
+          <button
+            type="button"
+            onClick={send}
+            disabled={busy || !hasDraft}
+            title={t("send")}
+            aria-label={t("send")}
+            className="vie-send-orb focus-gold flex size-10 shrink-0 items-center justify-center rounded-full disabled:opacity-40"
+          >
+            <ArrowUp className="size-4.5 stroke-[2.4]" />
+          </button>
+        ) : (
+          <button
+            type="button"
+            onClick={startRecording}
+            disabled={busy || startingRec}
+            title={t("tRec")}
+            aria-label={t("tRec")}
+            className="vie-send-orb focus-gold flex size-10 shrink-0 items-center justify-center rounded-full disabled:opacity-40"
+          >
+            <Mic className="size-4.5 stroke-[2.2]" />
+          </button>
+        )}
+      </div>
     </div>
   );
 
   return (
-    <div
-      className={
-        isPanel
-          ? "flex h-full min-h-0 flex-col gap-2"
-          : "mx-auto flex w-full max-w-2xl flex-col gap-4"
-      }
-    >
+    <div className="flex h-full min-h-0 w-full flex-col">
       <div
-        className={
-          isPanel
-            ? "flex min-h-0 flex-1 flex-col gap-3 overflow-y-auto px-1 py-2"
-            : "flex flex-col gap-3"
-        }
+        className={`flex min-h-0 flex-1 flex-col gap-3 overflow-y-auto overscroll-contain ${
+          isPanel ? "px-1.5 py-3" : "px-3 py-4 sm:px-6 sm:py-5"
+        }`}
       >
         {summary && (
-          <div
-            className="rounded-lg border px-3 py-2 text-sm opacity-80"
-            style={{ background: "var(--color-card)", borderColor: "var(--color-border)" }}
-          >
-            <div className="mb-1 font-semibold">{t("resumoTitulo")}</div>
-            <p className="whitespace-pre-wrap">{summary}</p>
+          <div className="vie-proposal-card rounded-2xl border border-white/15 px-3.5 py-2.5 text-sm text-[#eef2ff]/90">
+            <div className="mb-1 text-xs font-semibold text-[#f7dc84]">{t("resumoTitulo")}</div>
+            <p className="whitespace-pre-wrap text-xs leading-relaxed text-[#eef2ff]/85">
+              {summary}
+            </p>
           </div>
         )}
 
         {messages.length === 0 ? (
-          <div className="flex flex-col items-center gap-3 px-6 py-12 text-center">
-            <span
-              className="flex size-12 items-center justify-center rounded-2xl text-white shadow-sm"
-              style={{ background: "var(--gradient-brand)" }}
-            >
-              <Sparkles className="size-5" />
-            </span>
-            <p className="gradient-text text-base font-semibold">{t("emptyTitle")}</p>
-            <p className="max-w-xs text-sm" style={{ color: "var(--color-fg-muted)" }}>
+          <div className="my-auto flex flex-col items-center gap-3 px-6 py-10 text-center">
+            <VieOrb size="lg" />
+            <p className="text-lg font-semibold">
+              <LuminousType>{t("emptyTitle")}</LuminousType>
+            </p>
+            <p className="max-w-xs text-sm leading-relaxed text-[rgb(232_238_252_/_0.78)]">
               {t("emptyBody")}
             </p>
           </div>
         ) : null}
 
-        {messages.map((m, i) => (
-          <div key={m.id ?? i} className="flex flex-col gap-2" style={{ alignItems: "stretch" }}>
-            {m.role === "user" && editingIdx === i ? (
-              <div
-                className={`${bubbleBase} w-full max-w-[85%] self-end rounded-br-md`}
-                style={{ background: "var(--gradient-brand)", color: "#fff" }}
-              >
-                <textarea
-                  value={editText}
-                  onChange={(e) => setEditText(e.target.value)}
-                  rows={3}
-                  // biome-ignore lint/a11y/noAutofocus: a pessoa acabou de clicar em "editar" — o foco imediato no texto é o esperado
-                  autoFocus
-                  className="w-full resize-none bg-transparent text-sm leading-relaxed text-white outline-none"
-                />
-                <div className="mt-1 flex items-center justify-end gap-1">
-                  <button
-                    type="button"
-                    onClick={() => setEditingIdx(null)}
-                    title={t("tCancelEdit")}
-                    className="rounded-full p-1.5 transition-colors hover:bg-white/15"
-                  >
-                    <X className="size-3.5" />
-                  </button>
-                  <button
-                    type="button"
-                    onClick={confirmEdit}
-                    disabled={!editText.trim() || busy}
-                    title={t("tSaveResend")}
-                    className="rounded-full p-1.5 transition-colors hover:bg-white/15 disabled:opacity-40"
-                  >
-                    <Check className="size-3.5" />
-                  </button>
-                </div>
-              </div>
-            ) : (
-              <div
-                className={`group flex max-w-[78%] items-end gap-1.5 ${
-                  m.role === "user" ? "self-end" : "self-start"
-                }`}
-              >
-                {m.role === "user" && m.id && !planMode ? (
-                  <button
-                    type="button"
-                    onClick={() => startEdit(i)}
-                    disabled={busy || recording}
-                    title={t("tEditResend")}
-                    className="shrink-0 rounded-full p-1.5 opacity-0 transition-opacity focus-visible:opacity-100 group-hover:opacity-100 disabled:opacity-0"
-                    style={{ color: "var(--color-fg-subtle)" }}
-                  >
-                    <Pencil className="size-3.5" />
-                  </button>
-                ) : null}
-                <div
-                  className={`${bubbleBase} min-w-0 ${
-                    m.role === "user" ? "rounded-br-md" : "rounded-bl-md"
-                  }`}
-                  style={
-                    m.role === "user"
-                      ? { background: "var(--gradient-brand)", color: "#fff" }
-                      : {
-                          background: "var(--color-card)",
-                          color: "var(--color-fg)",
-                          border:
-                            "1px solid color-mix(in srgb, var(--color-border) 55%, transparent)",
-                        }
-                  }
-                >
-                  {m.content}
-                </div>
-                {m.role === "assistant" ? (
-                  <button
-                    type="button"
-                    onClick={() => void toubeVoice.speak(m.content, { force: true })}
-                    title={t("tListen")}
-                    className="shrink-0 rounded-full p-1.5 opacity-0 transition-opacity focus-visible:opacity-100 group-hover:opacity-100"
-                    style={{ color: "var(--color-fg-subtle)" }}
-                  >
-                    <Volume2 className="size-3.5" />
-                  </button>
-                ) : null}
-              </div>
-            )}
+        <AnimatePresence initial={false} mode="sync">
+          {messages.map((m, i) => {
+            const prevDay = i > 0 ? dayKey(messages[i - 1]?.created_at) : null;
+            const curDay = dayKey(m.created_at);
+            const showDatePill = Boolean(curDay && curDay !== prevDay && m.created_at);
+            const timeLabel = formatMessageTime(m.created_at);
+            const Wrapper = motionDisabled ? "div" : motion.div;
+            const motionProps = motionDisabled
+              ? {}
+              : {
+                  initial: { opacity: 0, y: 10, scale: 0.96 },
+                  animate: { opacity: 1, y: 0, scale: 1 },
+                  exit: { opacity: 0, scale: 0.94 },
+                  transition: bubbleSpring,
+                };
 
-            {m.proposals?.map((p, j) => {
-              const danger = DESTRUCTIVE_ACTIONS.includes(p.action);
-              return (
-                <div
-                  key={`${p.action}-${j}`}
-                  className="w-full max-w-[85%] self-start rounded-xl border p-3 text-sm"
-                  style={{
-                    borderColor: danger ? "var(--color-danger)" : "var(--color-accent)",
-                    background: "var(--color-card)",
-                  }}
-                >
-                  <p
-                    className="font-medium"
-                    style={danger ? { color: "var(--color-danger)" } : undefined}
+            return (
+              <Wrapper
+                key={m.id ?? `msg-${i}`}
+                {...motionProps}
+                className="flex flex-col gap-2"
+                style={{ alignItems: "stretch" }}
+              >
+                {showDatePill && m.created_at ? (
+                  <div className="my-1 flex justify-center">
+                    <span className="vie-date-pill rounded-full px-3 py-0.5 text-[11px] font-medium">
+                      {formatDayLabel(m.created_at, t("today"))}
+                    </span>
+                  </div>
+                ) : null}
+
+                {m.role === "user" && editingIdx === i ? (
+                  <div
+                    className={`${bubbleBase} vie-bubble--user w-full max-w-[86%] self-end rounded-br-sm sm:max-w-[75%]`}
                   >
-                    {danger ? "⚠️ " : ""}
-                    {proposalLabel(p, t)}
-                  </p>
-                  {p.status === "pending" || p.status === "running" ? (
-                    <div className="mt-2 flex gap-2">
+                    <textarea
+                      value={editText}
+                      onChange={(e) => setEditText(e.target.value)}
+                      rows={3}
+                      // biome-ignore lint/a11y/noAutofocus: a pessoa acabou de clicar em "editar" — o foco imediato no texto é o esperado
+                      autoFocus
+                      className="w-full resize-none bg-transparent text-base leading-relaxed text-[#fffdf7] outline-none sm:text-sm"
+                    />
+                    <div className="mt-1 flex items-center justify-end gap-1">
                       <button
                         type="button"
-                        onClick={() => confirmProposal(i, j)}
-                        disabled={p.status === "running"}
-                        className="rounded-lg px-3 py-1.5 text-xs font-semibold text-white disabled:opacity-50"
-                        style={{
-                          background: danger ? "var(--color-danger)" : "var(--gradient-brand)",
-                        }}
+                        onClick={() => setEditingIdx(null)}
+                        title={t("tCancelEdit")}
+                        aria-label={t("tCancelEdit")}
+                        className="focus-gold rounded-full p-1.5 transition-colors hover:bg-white/15"
                       >
-                        {p.status === "running"
-                          ? t("doing")
-                          : danger
-                            ? t("deleteAnyway")
-                            : t("confirm")}
+                        <X className="size-3.5" />
                       </button>
                       <button
                         type="button"
-                        onClick={() => patchProposal(i, j, { status: "cancelled" })}
-                        disabled={p.status === "running"}
-                        className="rounded-lg border px-3 py-1.5 text-xs font-medium disabled:opacity-50"
-                        style={{
-                          borderColor: "var(--color-border)",
-                          color: "var(--color-fg-muted)",
-                        }}
+                        onClick={confirmEdit}
+                        disabled={!editText.trim() || busy}
+                        title={t("tSaveResend")}
+                        aria-label={t("tSaveResend")}
+                        className="focus-gold rounded-full p-1.5 transition-colors hover:bg-white/15 disabled:opacity-40"
                       >
-                        {t("cancel")}
+                        <Check className="size-3.5" />
                       </button>
                     </div>
-                  ) : (
-                    <p
-                      className="mt-1 text-xs"
+                  </div>
+                ) : (
+                  <div
+                    className={`group flex max-w-[86%] items-end gap-1.5 sm:max-w-[76%] ${
+                      m.role === "user" ? "self-end" : "self-start"
+                    }`}
+                  >
+                    {m.role === "user" && m.id && !planMode ? (
+                      <button
+                        type="button"
+                        onClick={() => startEdit(i)}
+                        disabled={busy || recording}
+                        title={t("tEditResend")}
+                        aria-label={t("tEditResend")}
+                        className="focus-gold flex size-8 shrink-0 items-center justify-center rounded-full opacity-60 transition-opacity hover:opacity-100 focus-visible:opacity-100 disabled:opacity-0 [@media(hover:hover)_and_(pointer:fine)]:opacity-0 [@media(hover:hover)_and_(pointer:fine)]:group-hover:opacity-100"
+                        style={{ color: "rgb(226 234 250 / 0.7)" }}
+                      >
+                        <Pencil className="size-3.5" />
+                      </button>
+                    ) : null}
+                    <div
+                      className={`${bubbleBase} min-w-[4.25rem] ${
+                        m.role === "user"
+                          ? "vie-bubble--user rounded-br-sm"
+                          : "vie-bubble--assistant rounded-bl-sm"
+                      }`}
+                    >
+                      <p className="whitespace-pre-wrap">{m.content}</p>
+                      <div
+                        className={`mt-1 flex items-center justify-end gap-1 text-[10px] leading-none tabular-nums ${
+                          m.role === "user"
+                            ? "text-[rgb(255_248_224_/_0.78)]"
+                            : "text-[rgb(226_234_250_/_0.64)]"
+                        }`}
+                      >
+                        {timeLabel ? (
+                          <time suppressHydrationWarning dateTime={m.created_at}>
+                            {timeLabel}
+                          </time>
+                        ) : null}
+                        {m.role === "user" ? (
+                          <DoubleCheckIcon className="h-2.5 w-3 text-[#7dd3fc]" />
+                        ) : null}
+                      </div>
+                    </div>
+                    {m.role === "assistant" ? (
+                      <button
+                        type="button"
+                        onClick={() => void toubeVoice.speak(m.content, { force: true })}
+                        title={t("tListen")}
+                        aria-label={t("tListen")}
+                        className="focus-gold flex size-8 shrink-0 items-center justify-center rounded-full opacity-60 transition-opacity hover:opacity-100 focus-visible:opacity-100 [@media(hover:hover)_and_(pointer:fine)]:opacity-0 [@media(hover:hover)_and_(pointer:fine)]:group-hover:opacity-100"
+                        style={{ color: "rgb(226 234 250 / 0.7)" }}
+                      >
+                        <Volume2 className="size-3.5" />
+                      </button>
+                    ) : null}
+                  </div>
+                )}
+
+                {m.proposals?.map((p, j) => {
+                  const danger = DESTRUCTIVE_ACTIONS.includes(p.action);
+                  return (
+                    <div
+                      key={`${p.action}-${j}`}
+                      className="vie-proposal-card w-full max-w-[88%] self-start rounded-2xl border p-3.5 text-sm sm:max-w-[78%]"
                       style={{
-                        color:
-                          p.status === "error" ? "var(--color-danger)" : "var(--color-fg-muted)",
+                        borderColor: danger ? "rgb(251 113 133 / 0.55)" : "rgb(248 214 114 / 0.42)",
                       }}
                     >
-                      {p.status === "done"
-                        ? `${t("doneNote", { module: doneModule(p.action, t) })}${p.note ? ` ${p.note}` : ""}`
-                        : p.status === "cancelled"
-                          ? t("cancelled")
-                          : t("errorLine", { msg: p.error ?? t("errorFallback") })}
-                    </p>
-                  )}
-                </div>
-              );
-            })}
+                      <p
+                        className="font-medium text-[#f8fafc]"
+                        style={danger ? { color: "#fecdd3" } : undefined}
+                      >
+                        {danger ? "⚠️ " : ""}
+                        {proposalLabel(p, t)}
+                      </p>
+                      {p.status === "pending" || p.status === "running" ? (
+                        <div className="mt-2.5 flex gap-2">
+                          <button
+                            type="button"
+                            onClick={() => confirmProposal(i, j)}
+                            disabled={p.status === "running"}
+                            className="focus-gold rounded-full px-3.5 py-1.5 text-xs font-semibold text-[#fffdf7] disabled:opacity-50"
+                            style={{
+                              background: danger
+                                ? "linear-gradient(135deg, #e11d48 0%, #be123c 100%)"
+                                : "linear-gradient(135deg, #c99a26 0%, #3b74e2 100%)",
+                            }}
+                          >
+                            {p.status === "running"
+                              ? t("doing")
+                              : danger
+                                ? t("deleteAnyway")
+                                : t("confirm")}
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => patchProposal(i, j, { status: "cancelled" })}
+                            disabled={p.status === "running"}
+                            className="chip-liquid-glass focus-gold rounded-full border px-3.5 py-1.5 text-xs font-medium text-[#e2e8f0] disabled:opacity-50"
+                          >
+                            {t("cancel")}
+                          </button>
+                        </div>
+                      ) : (
+                        <p
+                          className="mt-1.5 text-xs"
+                          style={{
+                            color: p.status === "error" ? "#fecdd3" : "rgb(232 238 252 / 0.78)",
+                          }}
+                        >
+                          {p.status === "done"
+                            ? `${t("doneNote", { module: doneModule(p.action, t) })}${p.note ? ` ${p.note}` : ""}`
+                            : p.status === "cancelled"
+                              ? t("cancelled")
+                              : t("errorLine", { msg: p.error ?? t("errorFallback") })}
+                        </p>
+                      )}
+                    </div>
+                  );
+                })}
 
-            {i === messages.length - 1 && m.role === "assistant" && !sending && !planMode ? (
-              <button
-                type="button"
-                onClick={regenerate}
-                disabled={busy || recording}
-                title={t("regenerateTitle")}
-                className="flex items-center gap-1 self-start rounded-full px-2 py-1 text-xs transition-colors hover:bg-[var(--color-card)] disabled:opacity-40"
-                style={{ color: "var(--color-fg-subtle)" }}
-              >
-                <RefreshCw className="size-3" />
-                {t("regenerate")}
-              </button>
-            ) : null}
-          </div>
-        ))}
+                {i === messages.length - 1 && m.role === "assistant" && !sending && !planMode ? (
+                  <button
+                    type="button"
+                    onClick={regenerate}
+                    disabled={busy || recording}
+                    title={t("regenerateTitle")}
+                    className="focus-gold flex min-h-9 items-center gap-1.5 self-start rounded-full px-3 py-1.5 text-xs text-[rgb(226_234_250_/_0.72)] transition-colors hover:bg-white/10 hover:text-[#f8fafc] disabled:opacity-40"
+                  >
+                    <RefreshCw className="size-3" />
+                    {t("regenerate")}
+                  </button>
+                ) : null}
+              </Wrapper>
+            );
+          })}
 
-        {sending ? (
-          <div
-            className={`${bubbleBase} self-start rounded-bl-md`}
-            style={{
-              background: "var(--color-card)",
-              color: "var(--color-fg-muted)",
-              border: "1px solid color-mix(in srgb, var(--color-border) 55%, transparent)",
-            }}
-          >
-            <span className="toube-typing" aria-label={t("typing")}>
-              <span />
-              <span />
-              <span />
-            </span>
-          </div>
-        ) : null}
+          {sending ? (
+            <motion.output
+              key="vie-typing-indicator"
+              initial={motionDisabled ? false : { opacity: 0, y: 6, scale: 0.96 }}
+              animate={{ opacity: 1, y: 0, scale: 1 }}
+              exit={motionDisabled ? undefined : { opacity: 0, scale: 0.94 }}
+              transition={bubbleSpring}
+              className="vie-bubble vie-bubble--assistant flex w-fit items-center gap-2 self-start rounded-[20px] rounded-bl-sm px-3.5 py-2.5"
+              aria-label={t("typing")}
+            >
+              <span className="text-[11px] font-semibold text-[#f7dc84]">{t("typingShort")}</span>
+              <span className="flex items-center gap-1" aria-hidden="true">
+                {[0, 1, 2].map((dotIndex) => (
+                  <motion.span
+                    key={dotIndex}
+                    className="size-1.5 rounded-full bg-[#f7dc84]"
+                    animate={
+                      motionDisabled
+                        ? undefined
+                        : {
+                            y: [0, -3.5, 0],
+                            opacity: [0.4, 1, 0.4],
+                          }
+                    }
+                    transition={
+                      motionDisabled
+                        ? undefined
+                        : {
+                            duration: 0.65,
+                            repeat: Number.POSITIVE_INFINITY,
+                            delay: dotIndex * 0.14,
+                            ease: "easeInOut",
+                          }
+                    }
+                  />
+                ))}
+              </span>
+            </motion.output>
+          ) : null}
+        </AnimatePresence>
 
         <div ref={endRef} />
       </div>
 
       {error ? (
-        <p className="text-xs" style={{ color: "var(--color-danger)" }}>
+        <p className="px-4 pb-1 text-xs text-[#fecdd3]" role="alert">
           {error}
         </p>
       ) : null}
 
       {planMode ? (
         <div
-          className="rounded-2xl border p-2"
-          style={{ borderColor: "var(--color-accent)", background: "var(--color-bg-elevated)" }}
+          className={`vie-proposal-card rounded-2xl border p-2.5 ${
+            isPanel ? "mb-1" : "mx-3 mb-1 sm:mx-5"
+          }`}
+          style={{ borderColor: "rgb(248 214 114 / 0.45)" }}
         >
-          <div className="flex items-center justify-between gap-2 px-1 pb-1">
-            <span
-              className="flex items-center gap-1.5 text-xs font-semibold"
-              style={{ color: "var(--color-accent)" }}
-            >
+          <div className="flex items-center justify-between gap-2 px-1 pb-1.5">
+            <span className="flex items-center gap-1.5 text-xs font-semibold text-[#f7dc84]">
               <Dumbbell className="size-3.5" />
               {t("planTitle")}
             </span>
@@ -895,8 +1022,8 @@ export function ToubeConversation({
                 type="button"
                 onClick={commitPlan}
                 disabled={busy}
-                className="rounded-lg px-3 py-1 text-xs font-semibold text-white disabled:opacity-50"
-                style={{ background: "var(--gradient-brand)" }}
+                className="focus-gold rounded-full px-3 py-1 text-xs font-semibold text-[#fffdf7] disabled:opacity-50"
+                style={{ background: "linear-gradient(135deg, #c99a26 0%, #3b74e2 100%)" }}
               >
                 {committing ? t("planCreating") : t("planCreate")}
               </button>
@@ -904,27 +1031,23 @@ export function ToubeConversation({
           </div>
           <div className="max-h-56 overflow-y-auto">
             {plan === null ? (
-              <p className="p-3 text-xs" style={{ color: "var(--color-fg-muted)" }}>
-                {t("planLoading")}
-              </p>
+              <p className="p-3 text-xs text-[rgb(232_238_252_/_0.78)]">{t("planLoading")}</p>
             ) : (
               <PlanPreview plan={plan} />
             )}
           </div>
-          {planDone ? (
-            <p className="px-1 pt-1 text-xs" style={{ color: "var(--color-fg-muted)" }}>
-              {planDone}
-            </p>
-          ) : null}
+          {planDone ? <p className="px-1 pt-1 text-xs text-[#86efac]">{planDone}</p> : null}
         </div>
       ) : null}
 
       {attachment ? (
         <div
-          className="flex w-fit items-center gap-2 rounded-full border px-3 py-1 text-xs"
-          style={{ borderColor: "var(--color-accent)", color: "var(--color-fg)" }}
+          className={`chip-liquid-glass flex w-fit items-center gap-2 rounded-full border px-3 py-1 text-xs text-[#f8fafc] ${
+            isPanel ? "mb-1" : "mx-3 mb-1 sm:mx-5"
+          }`}
+          style={{ borderColor: "rgb(248 214 114 / 0.45)" }}
         >
-          <Paperclip className="size-3" />
+          <Paperclip className="size-3 text-[#f7dc84]" />
           <span className="max-w-48 truncate">
             {attachment.name} ({attachment.kind})
           </span>
@@ -932,7 +1055,8 @@ export function ToubeConversation({
             type="button"
             onClick={() => setAttachment(undefined)}
             title={t("tRemoveAttachment")}
-            style={{ color: "var(--color-fg-muted)" }}
+            aria-label={t("tRemoveAttachment")}
+            className="focus-gold rounded-full p-0.5 text-[rgb(232_238_252_/_0.78)] hover:text-[#fffdf7]"
           >
             <X className="size-3" />
           </button>

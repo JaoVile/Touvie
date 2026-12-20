@@ -23,7 +23,7 @@ export function PillarNav() {
   return (
     <nav aria-label={t(pillar.labelKey)} className="mb-6">
       <div
-        className="flex w-full items-center gap-1 rounded-2xl border p-1 sm:inline-flex sm:w-auto"
+        className="flex w-full items-center gap-1 rounded-full border p-1 sm:inline-flex sm:w-auto"
         style={{
           background: "var(--glass-bg)",
           borderColor: "var(--glass-border)",
@@ -37,9 +37,9 @@ export function PillarNav() {
               href={tab.href}
               aria-current={active ? "page" : undefined}
               className={cn(
-                "focus-gold relative flex flex-1 items-center justify-center gap-1.5 rounded-xl px-3 py-2 text-xs font-medium transition-colors duration-200 sm:flex-none sm:px-4 sm:text-sm",
+                "focus-gold relative flex min-h-[44px] flex-1 items-center justify-center gap-1.5 rounded-full px-3.5 py-2 text-xs font-medium transition-colors duration-200 sm:min-h-0 sm:flex-none sm:px-4 sm:text-sm",
                 active
-                  ? "text-[#08112e]"
+                  ? "text-[#fffdf7]"
                   : "opacity-75 hover:bg-[var(--color-card)] hover:opacity-100",
               )}
             >
@@ -47,14 +47,14 @@ export function PillarNav() {
                 disabledMotion ? (
                   <span
                     aria-hidden="true"
-                    className="btn-liquid-primary pointer-events-none absolute inset-0 rounded-xl"
+                    className="btn-liquid-primary pointer-events-none absolute inset-0 rounded-full"
                   />
                 ) : (
                   <motion.span
                     layoutId={`pillar-tab-${pillar.id}`}
                     transition={MOTION_TAB_SPRING}
                     aria-hidden="true"
-                    className="btn-liquid-primary pointer-events-none absolute inset-0 rounded-xl"
+                    className="btn-liquid-primary pointer-events-none absolute inset-0 rounded-full"
                   />
                 )
               ) : null}

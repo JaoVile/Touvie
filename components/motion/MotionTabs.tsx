@@ -94,7 +94,7 @@ export function MotionTabs({
             className={cn(
               "focus-gold relative flex flex-1 items-center justify-center gap-1.5 rounded-xl px-3 py-2 text-xs font-medium transition-colors disabled:cursor-not-allowed disabled:opacity-45 sm:flex-none sm:px-4 sm:text-sm",
               active
-                ? "text-[#08112e]"
+                ? "text-[#fffdf7]"
                 : "text-[var(--color-fg-muted)] hover:text-[var(--color-fg)]",
               tabClassName,
             )}

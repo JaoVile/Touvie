@@ -6,7 +6,7 @@ import { SignupForm } from "./SignupForm";
 
 export default function SignupPage() {
   return (
-    <main className="relative flex min-h-screen items-center justify-center overflow-hidden px-4 py-12">
+    <main className="relative flex min-h-dvh items-center justify-center overflow-hidden px-4 pt-[max(3rem,env(safe-area-inset-top))] pb-[max(3rem,env(safe-area-inset-bottom))]">
       {/* Palco ambiente: halos dourados fracos atrás do card (ver globals). */}
       <div aria-hidden="true" className="login-halo" />
       <GlassCard className="relative w-full max-w-md p-8 pt-5">

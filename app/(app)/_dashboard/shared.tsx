@@ -1,5 +1,6 @@
 import { Magnetic } from "@/components/Magnetic";
 import { addDaysISO } from "@/lib/datetime";
+import { Plus } from "lucide-react";
 import Link from "next/link";
 import type { ReactNode } from "react";
 
@@ -9,8 +10,8 @@ export function CardLink({ href, children }: { href: string; children: ReactNode
       <Magnetic strength={0.35} radius={70}>
         <Link
           href={href}
-          className="focus-gold group/lnk flex items-center gap-1 rounded-sm text-eyebrow font-semibold uppercase tracking-[0.1em] transition-colors"
-          style={{ color: "var(--color-accent)" }}
+          className="focus-gold dashboard-card-link group/lnk inline-flex min-h-[38px] items-center gap-1 rounded-full px-2.5 py-1.5 text-eyebrow font-semibold uppercase tracking-[0.11em] sm:min-h-0 sm:py-1"
+          style={{ color: "#f5d779" }}
         >
           <span className="link-underline">{children}</span>
           <span className="transition-transform group-hover/lnk:translate-x-0.5">→</span>
@@ -23,23 +24,26 @@ export function CardLink({ href, children }: { href: string; children: ReactNode
 export function EmptyState({
   href,
   label,
+  centered = false,
   children,
 }: {
   href: string;
   label: string;
+  centered?: boolean;
   children: ReactNode;
 }) {
   return (
-    <p className="text-sm" style={{ color: "var(--color-fg-muted)" }}>
-      {children}{" "}
-      <Link
-        className="focus-gold link-underline rounded-sm font-medium"
-        href={href}
-        style={{ color: "var(--color-accent)" }}
-      >
-        {label}
+    <div
+      className={`flex flex-wrap items-center gap-2.5${centered ? " flex-col justify-center sm:flex-row" : ""}`}
+    >
+      <p className="text-sm" style={{ color: "rgb(250 244 228 / 0.9)" }}>
+        {children}
+      </p>
+      <Link className="focus-gold empty-cta-chip" href={href}>
+        <Plus size={13} strokeWidth={2.2} aria-hidden="true" />
+        <span>{label}</span>
       </Link>
-    </p>
+    </div>
   );
 }
 

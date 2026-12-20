@@ -90,7 +90,7 @@ export function LoginForm({ next, initialError }: { next?: string; initialError?
       <button
         type="submit"
         disabled={pending}
-        className="btn-liquid-primary min-h-[44px] w-full rounded-xl px-4 py-2.5 text-sm font-semibold active:scale-[0.98] disabled:cursor-not-allowed disabled:opacity-60"
+        className="btn-liquid-primary min-h-[44px] w-full rounded-xl px-4 py-2.5 text-sm font-semibold disabled:cursor-not-allowed disabled:opacity-60"
       >
         {pending ? "Entrando..." : "Entrar"}
       </button>

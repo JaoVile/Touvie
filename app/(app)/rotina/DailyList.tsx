@@ -1,6 +1,6 @@
 "use client";
 
-import { MotionCheckbox } from "@/components/motion";
+import { AnimatedList, AnimatedListItem, MotionCheckbox } from "@/components/motion";
 import { useOptimistic, useState, useTransition } from "react";
 import { DailyForm } from "./DailyForm";
 import { deleteDailyBlock, toggleCompletion } from "./actions";
@@ -53,13 +53,13 @@ export function DailyList({ blocks, completedToday, streaks, todayISO }: Props) 
   }
 
   return (
-    <ul className="space-y-2">
-      {blocks.map((b) => {
+    <AnimatedList className="space-y-2">
+      {blocks.map((b, index) => {
         const done = optimisticDone.has(b.id);
         const streak = streaks[b.id] ?? 0;
 
         return (
-          <li key={b.id}>
+          <AnimatedListItem key={b.id} index={index}>
             {editing === b.id ? (
               <div className="rounded-lg border p-3" style={{ borderColor: "var(--color-border)" }}>
                 <DailyForm defaultValues={b} onDone={() => setEditing(null)} />
@@ -140,9 +140,9 @@ export function DailyList({ blocks, completedToday, streaks, todayISO }: Props) 
                 </div>
               </div>
             )}
-          </li>
+          </AnimatedListItem>
         );
       })}
-    </ul>
+    </AnimatedList>
   );
 }

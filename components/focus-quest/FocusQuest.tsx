@@ -94,13 +94,10 @@ export function FocusQuest({ initial }: { initial: QuestRow | null }) {
   return (
     <aside
       className={cn(
-        "fixed bottom-24 right-4 z-40 w-[min(20rem,calc(100vw-2rem))]",
-        "rounded-2xl border p-4 shadow-lg backdrop-blur",
+        "login-card-liquid fixed bottom-24 right-4 z-40 w-[min(20rem,calc(100vw-2rem))]",
+        "sm:bottom-5 sm:left-5 sm:right-auto sm:w-[16rem] 2xl:left-12",
+        "rounded-2xl border p-4 shadow-lg",
       )}
-      style={{
-        background: "color-mix(in srgb, var(--color-card) 82%, transparent)",
-        borderColor: "var(--color-border)",
-      }}
     >
       {phase === "invite" && (
         <div className="grid gap-3">
@@ -114,15 +111,14 @@ export function FocusQuest({ initial }: { initial: QuestRow | null }) {
             maxLength={280}
             rows={2}
             placeholder={t("placeholder")}
-            className="w-full resize-none rounded-lg border bg-transparent p-2 text-sm outline-none"
+            className="focus-gold w-full resize-none rounded-lg border bg-transparent p-2 text-sm"
             style={{ borderColor: "var(--color-border)" }}
           />
           <button
             type="button"
             onClick={onCreate}
             disabled={busy || !text.trim()}
-            className="rounded-lg px-3 py-2 text-sm font-semibold transition disabled:opacity-50"
-            style={{ background: "var(--color-accent)", color: "var(--color-bg)" }}
+            className="btn-liquid-primary rounded-lg px-3 py-2 text-sm font-semibold disabled:opacity-50"
           >
             {t("create")}
           </button>
@@ -140,8 +136,7 @@ export function FocusQuest({ initial }: { initial: QuestRow | null }) {
               type="button"
               onClick={onFinish}
               disabled={busy}
-              className="rounded-lg px-3 py-2 text-sm font-semibold transition disabled:opacity-50"
-              style={{ background: "var(--color-accent)", color: "var(--color-bg)" }}
+              className="btn-liquid-primary rounded-lg px-3 py-2 text-sm font-semibold disabled:opacity-50"
             >
               {t("finish")}
             </button>
@@ -149,7 +144,7 @@ export function FocusQuest({ initial }: { initial: QuestRow | null }) {
               type="button"
               onClick={onDiscard}
               disabled={busy}
-              className="text-xs underline opacity-70 transition hover:opacity-100"
+              className="focus-gold rounded-sm text-xs underline opacity-70 transition hover:opacity-100"
             >
               {t("discard")}
             </button>
@@ -169,7 +164,7 @@ export function FocusQuest({ initial }: { initial: QuestRow | null }) {
             type="button"
             onClick={() => setDismissed(true)}
             aria-label={t("close")}
-            className="justify-self-start text-xs underline opacity-70 transition hover:opacity-100"
+            className="focus-gold justify-self-start rounded-sm text-xs underline opacity-70 transition hover:opacity-100"
           >
             ✕
           </button>

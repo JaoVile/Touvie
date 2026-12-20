@@ -26,11 +26,11 @@
   --color-danger: #d6705f;
 
   --gradient-brand: linear-gradient(135deg, #c9a227 0%, #f5dd8e 100%);
-  --gradient-bg: radial-gradient(ellipse at top, #161f4a 0%, #08112e 55%);
+  --gradient-bg: radial-gradient(ellipse 95% 65% at 50% -10%, #1c2e6f 0%, #0a1438 45%, #050a1d 100%);
 
-  --radius-card: 1.25rem;
-  --glass-blur: 20px;
-  --glass-bg: rgb(242 230 194 / 0.04);
-  --glass-border: rgb(242 230 194 / 0.14);
-  --glass-shadow: 0 8px 32px rgb(0 0 0 / 0.6);
+  --radius-card: 1.75rem;
+  --glass-blur: 24px;
+  --glass-bg: rgb(255 255 255 / 0.055);
+  --glass-border: rgb(255 255 255 / 0.2);
+  --glass-shadow: 0 18px 48px rgb(2 6 22 / 0.48), 0 2px 10px rgb(0 0 0 / 0.26);
 }

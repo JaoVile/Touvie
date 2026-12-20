@@ -39,6 +39,7 @@ export function RoutineCard({
       <CardHead
         icon={CalendarDays}
         title="Rotina de hoje"
+        tone="gold"
         badge={
           totalHabits > 0 ? (
             <span

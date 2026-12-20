@@ -562,7 +562,7 @@
   display: inline-flex;
   align-items: center;
   gap: 6px;
-  height: 28px;
+  min-height: 28px;
   padding: 0 11px;
   border-radius: 9999px;
   font-family: var(--font-mono);
@@ -902,6 +902,10 @@
 
 /* ── MOBILE (< 900px, S25+): leitura e toque nativos ─────────────── */
 @media (max-width: 899px) {
+  .oh-motion-toggle {
+    min-height: 40px;
+    padding: 0 14px;
+  }
   .oh-frame {
     width: 100%;
   }

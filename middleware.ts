@@ -1,4 +1,5 @@
 import { TRUSTED_COOKIE, verifyTrustedDevice } from "@/lib/device";
+import { isMobileOrAppHeaders } from "@/lib/mobile-app";
 import { updateSession } from "@/lib/supabase/middleware";
 import { type NextRequest, NextResponse } from "next/server";
 
@@ -27,11 +28,27 @@ export async function middleware(request: NextRequest) {
   }
 
   const isPublic = PUBLIC_ROUTES.some((p) => pathname === p || pathname.startsWith(`${p}/`));
+  const isLandingRoute = pathname === "/landpage" || pathname.startsWith("/landpage/");
+  const isMobileOrApp = isMobileOrAppHeaders(request.headers);
 
-  // Root decides by auth: anonymous visitors get the landing (rewrite keeps
-  // the URL at "/"), signed-in users fall through to the (app) dashboard.
+  // Mobile, WebView Android e app Capacitor pulam a /landpage: deslogado vai
+  // direto para /login (com acesso a /signup) e logado vai para o dashboard.
+  if (isMobileOrApp && isLandingRoute) {
+    const url = request.nextUrl.clone();
+    url.pathname = user ? "/" : "/login";
+    url.search = "";
+    return NextResponse.redirect(url);
+  }
+
+  // Root decides by auth: anonymous mobile/app visitors redirect straight to
+  // /login; anonymous desktop visitors get the landing (rewrite keeps URL at
+  // "/"); signed-in users fall through to the (app) dashboard.
   if (!user && pathname === "/") {
     const url = request.nextUrl.clone();
+    if (isMobileOrApp) {
+      url.pathname = "/login";
+      return NextResponse.redirect(url);
+    }
     url.pathname = "/landpage";
     return NextResponse.rewrite(url);
   }

@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <color name="touvie_bg">#08112e</color>
+    <color name="colorPrimary">#08112e</color>
+    <color name="colorPrimaryDark">#08112e</color>
+    <color name="colorAccent">#d4a22a</color>
+</resources>

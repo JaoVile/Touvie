@@ -2,18 +2,21 @@ import { IntroVeil } from "@/components/IntroVeil";
 import { TouvieEmblem } from "@/components/brand/TouvieEmblem";
 import { TouvieWordmark } from "@/components/brand/TouvieWordmark";
 import { GlassCard } from "@/components/glass/GlassCard";
+import { isMobileOrAppHeaders } from "@/lib/mobile-app";
 import { ArrowLeft } from "lucide-react";
+import { headers } from "next/headers";
 import Link from "next/link";
 import { LoginForm } from "./LoginForm";
 
 type SearchParams = Promise<{ next?: string; error?: string }>;
 
 export default async function LoginPage({ searchParams }: { searchParams: SearchParams }) {
-  const { next, error } = await searchParams;
+  const [{ next, error }, hdrs] = await Promise.all([searchParams, headers()]);
+  const hideLandingLink = isMobileOrAppHeaders(hdrs);
   return (
     <main
       data-landing-palette="hibrida"
-      className="relative flex min-h-screen flex-col items-center justify-center overflow-hidden px-4 py-8 sm:py-12"
+      className="relative flex min-h-dvh flex-col items-center justify-center overflow-hidden px-4 pt-[max(2rem,env(safe-area-inset-top))] pb-[max(2rem,env(safe-area-inset-bottom))] sm:py-12"
     >
       <IntroVeil />
       {/* Palco ambiente: halos dourados fracos atrás do card (ver globals). */}
@@ -43,13 +46,15 @@ export default async function LoginPage({ searchParams }: { searchParams: Search
           </Link>
         </p>
       </GlassCard>
-      <Link
-        href="/"
-        className="login-focus relative mt-5 inline-flex min-h-[36px] items-center gap-1.5 rounded-full px-3 py-1.5 text-xs text-[var(--color-fg-muted)] transition-colors hover:text-[var(--color-fg)] motion-reduce:transition-none"
-      >
-        <ArrowLeft className="h-3.5 w-3.5" aria-hidden="true" />
-        Voltar ao início
-      </Link>
+      {!hideLandingLink ? (
+        <Link
+          href="/"
+          className="login-focus relative mt-5 inline-flex min-h-[36px] items-center gap-1.5 rounded-full px-3 py-1.5 text-xs text-[var(--color-fg-muted)] transition-colors hover:text-[var(--color-fg)] motion-reduce:transition-none"
+        >
+          <ArrowLeft className="h-3.5 w-3.5" aria-hidden="true" />
+          Voltar ao início
+        </Link>
+      ) : null}
     </main>
   );
 }

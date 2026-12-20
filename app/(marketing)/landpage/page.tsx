@@ -7,6 +7,7 @@ import { Footer } from "@/components/landing/Footer";
 import { Hero } from "@/components/landing/Hero";
 import { Manifesto } from "@/components/landing/Manifesto";
 import { Modulos } from "@/components/landing/Modulos";
+import { GlassSpotlight } from "@/components/motion";
 import type { Metadata } from "next";
 
 const TITLE = "Touvie: rotina, finanças e diário num só lugar";
@@ -46,6 +47,7 @@ export const metadata: Metadata = {
 export default function LandingPage() {
   return (
     <main id="top">
+      <GlassSpotlight />
       <Hero />
       <Manifesto />
       <Divider />

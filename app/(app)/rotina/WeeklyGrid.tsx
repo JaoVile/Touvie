@@ -137,8 +137,7 @@ function WeeklyForm({ weekday, onDone }: { weekday: number; onDone: () => void }
       <button
         type="submit"
         disabled={pending}
-        className="w-full rounded px-3 py-1.5 font-semibold text-white disabled:opacity-50"
-        style={{ background: "var(--gradient-brand)" }}
+        className="btn-liquid-primary w-full rounded-lg px-3 py-1.5 font-semibold disabled:opacity-50"
       >
         {pending ? "..." : "Salvar"}
       </button>

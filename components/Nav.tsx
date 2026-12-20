@@ -1,6 +1,11 @@
 "use client";
 
-import { MotionIcon, type MotionIconPreset } from "@/components/motion";
+import {
+  MOTION_TAB_SPRING,
+  MotionIcon,
+  type MotionIconPreset,
+  useMotionDisabled,
+} from "@/components/motion";
 import {
   NAV_CONFIG,
   NAV_EXTRA,
@@ -11,6 +16,7 @@ import {
 } from "@/lib/nav-items";
 import { cn } from "@/lib/utils";
 import { Ellipsis, type LucideIcon } from "lucide-react";
+import { motion } from "motion/react";
 import { useTranslations } from "next-intl";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
@@ -36,6 +42,7 @@ export function Nav({ primary }: { primary?: string[] | null }) {
   const pathname = usePathname();
   const t = useTranslations("nav");
   const [moreOpen, setMoreOpen] = useState(false);
+  const disabledMotion = useMotionDisabled();
 
   const isActive = (item: Pick<NavItem, "href" | "match">) => isNavItemActive(item, pathname);
 
@@ -61,12 +68,24 @@ export function Nav({ primary }: { primary?: string[] | null }) {
 
   const itemCls = (active: boolean) =>
     cn(
-      "flex flex-1 flex-col items-center justify-center gap-0.5 rounded-lg px-1 py-1.5 text-[10px] font-medium transition-all duration-200 ease-out",
-      "sm:flex-row sm:gap-1.5 sm:px-3 sm:py-2 sm:text-xs",
-      "hover:-translate-y-0.5",
-      active
-        ? "btn-liquid-primary"
-        : "focus-gold opacity-70 hover:bg-[var(--color-card)] hover:opacity-100",
+      "focus-gold relative flex min-h-[46px] flex-1 flex-col items-center justify-center gap-0.5 rounded-full px-1 py-1.5 text-[10px] font-medium transition-colors duration-200 ease-out",
+      "sm:min-h-0 sm:flex-row sm:gap-1.5 sm:px-3 sm:py-2 sm:text-xs",
+      active ? "text-[#fffdf7]" : "opacity-75 hover:bg-[var(--color-card)] hover:opacity-100",
+    );
+
+  const renderDockPill = (layoutId: string) =>
+    disabledMotion ? (
+      <span
+        aria-hidden="true"
+        className="btn-liquid-primary pointer-events-none absolute inset-0 rounded-full"
+      />
+    ) : (
+      <motion.span
+        layoutId={layoutId}
+        transition={MOTION_TAB_SPRING}
+        aria-hidden="true"
+        className="btn-liquid-primary pointer-events-none absolute inset-0 rounded-full"
+      />
     );
 
   const barStyle = {
@@ -78,7 +97,10 @@ export function Nav({ primary }: { primary?: string[] | null }) {
   return (
     <>
       {/* ── Desktop (sm+): 6 pilares + atalhos rápidos (Busca e Toube) ── */}
-      <nav className="shell-bar-glass sticky top-0 z-40 hidden border-b sm:block" style={barStyle}>
+      <nav
+        className="shell-bar-glass sticky top-0 z-40 hidden border-b sm:block"
+        style={{ ...barStyle, paddingTop: "env(safe-area-inset-top)" }}
+      >
         <div className="mx-auto flex w-full max-w-7xl items-center gap-2 px-3 py-1.5">
           <ul className="flex flex-1 items-stretch gap-1">
             {ALL.map((link) => {
@@ -90,11 +112,14 @@ export function Nav({ primary }: { primary?: string[] | null }) {
                     aria-current={active ? "page" : undefined}
                     className={itemCls(active)}
                   >
-                    <MotionIcon preset={navIconPreset(link.href)} active={active}>
-                      <link.Icon size={16} strokeWidth={1.75} className="shrink-0" aria-hidden />
-                    </MotionIcon>
-                    <span className="max-w-full truncate text-center leading-tight">
-                      {link.label}
+                    {active ? renderDockPill("nav-dock-desktop") : null}
+                    <span className="relative z-10 flex items-center justify-center gap-1.5">
+                      <MotionIcon preset={navIconPreset(link.href)} active={active}>
+                        <link.Icon size={16} strokeWidth={1.75} className="shrink-0" aria-hidden />
+                      </MotionIcon>
+                      <span className="max-w-full truncate text-center leading-tight">
+                        {link.label}
+                      </span>
                     </span>
                   </Link>
                 </li>
@@ -146,12 +171,17 @@ export function Nav({ primary }: { primary?: string[] | null }) {
       {/* ── Mobile (<sm): barra inferior enxuta ── */}
       <nav
         className="shell-bar-glass fixed inset-x-0 bottom-0 z-40 border-t sm:hidden"
-        style={{ ...barStyle, paddingBottom: "env(safe-area-inset-bottom)" }}
+        style={{
+          ...barStyle,
+          paddingBottom: "env(safe-area-inset-bottom)",
+          paddingLeft: "env(safe-area-inset-left)",
+          paddingRight: "env(safe-area-inset-right)",
+        }}
       >
         {/* Painel "Mais" — pilar restante + Busca + Toube */}
         {moreOpen ? (
           <div
-            className="absolute inset-x-0 bottom-full border-t p-2"
+            className="absolute inset-x-0 bottom-full overscroll-contain border-t p-2"
             style={{ background: "var(--color-bg)", borderColor: "var(--color-border)" }}
           >
             <ul className="grid grid-cols-3 gap-1.5">
@@ -193,11 +223,14 @@ export function Nav({ primary }: { primary?: string[] | null }) {
                   aria-current={active ? "page" : undefined}
                   className={itemCls(active)}
                 >
-                  <MotionIcon preset={navIconPreset(link.href)} active={active}>
-                    <link.Icon size={17} strokeWidth={1.75} className="shrink-0" aria-hidden />
-                  </MotionIcon>
-                  <span className="max-w-full truncate text-center leading-tight">
-                    {link.label}
+                  {active ? renderDockPill("nav-dock-mobile") : null}
+                  <span className="relative z-10 flex flex-col items-center justify-center gap-0.5">
+                    <MotionIcon preset={navIconPreset(link.href)} active={active}>
+                      <link.Icon size={17} strokeWidth={1.75} className="shrink-0" aria-hidden />
+                    </MotionIcon>
+                    <span className="max-w-full truncate text-center leading-tight">
+                      {link.label}
+                    </span>
                   </span>
                 </Link>
               </li>
@@ -223,10 +256,15 @@ export function Nav({ primary }: { primary?: string[] | null }) {
               aria-current={isActive(CONFIG) ? "page" : undefined}
               className={itemCls(isActive(CONFIG))}
             >
-              <MotionIcon preset="settings" active={isActive(CONFIG)}>
-                <CONFIG.Icon size={17} strokeWidth={1.75} className="shrink-0" aria-hidden />
-              </MotionIcon>
-              <span className="max-w-full truncate text-center leading-tight">{CONFIG.label}</span>
+              {isActive(CONFIG) ? renderDockPill("nav-dock-mobile") : null}
+              <span className="relative z-10 flex flex-col items-center justify-center gap-0.5">
+                <MotionIcon preset="settings" active={isActive(CONFIG)}>
+                  <CONFIG.Icon size={17} strokeWidth={1.75} className="shrink-0" aria-hidden />
+                </MotionIcon>
+                <span className="max-w-full truncate text-center leading-tight">
+                  {CONFIG.label}
+                </span>
+              </span>
             </Link>
           </li>
         </ul>

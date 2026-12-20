@@ -104,7 +104,7 @@ export function EmojiPicker({ name, defaultValue = "", compact = false }: Props)
         onClick={() => setOpen((o) => !o)}
         aria-label="Escolher emoji"
         className={`flex w-full items-center justify-between gap-1 border outline-none transition focus:ring-2 ${
-          compact ? "rounded px-2 py-1" : "rounded-lg px-3 py-2"
+          compact ? "rounded px-2 py-1" : "min-h-[44px] rounded-lg px-3 py-2 sm:min-h-0"
         }`}
         style={{
           background: "var(--color-card)",

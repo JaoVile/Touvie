@@ -242,8 +242,7 @@ function SubmitButton({ pending, children }: { pending: boolean; children: React
     <button
       type="submit"
       disabled={pending}
-      className="rounded-lg px-4 py-2 font-semibold text-white disabled:opacity-50"
-      style={{ background: "var(--gradient-brand)" }}
+      className="btn-liquid-primary rounded-lg px-4 py-2 font-semibold disabled:opacity-50"
     >
       {pending ? "Salvando…" : children}
     </button>

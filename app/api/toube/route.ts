@@ -61,7 +61,7 @@ export async function GET(req: Request) {
   const sessionId = await activeSession(supabase, user.id, requested);
   const { data } = await supabase
     .from("toube_messages")
-    .select("id, role, content")
+    .select("id, role, content, created_at")
     .eq("user_id", user.id)
     .eq("session_id", sessionId)
     .order("created_at", { ascending: false })

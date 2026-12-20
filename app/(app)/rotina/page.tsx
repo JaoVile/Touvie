@@ -80,7 +80,7 @@ export default async function RotinaPage({ searchParams }: { searchParams: Searc
       </Reveal>
 
       <div
-        className="mb-6 flex gap-1 overflow-x-auto border-b"
+        className="mb-6 flex gap-1 overflow-x-auto overflow-y-hidden border-b"
         style={{ borderColor: "var(--color-border)" }}
       >
         <TabLink href="/rotina?tab=diaria" active={tab === "diaria"} label="Diária" icon={Sun} />
@@ -141,14 +141,14 @@ function TabLink({
   return (
     <Link
       href={href}
-      className="group relative flex items-center gap-2 whitespace-nowrap px-4 py-2.5 text-eyebrow font-semibold uppercase tracking-[0.1em] transition-colors"
+      className="group relative flex min-h-[44px] items-center gap-2 whitespace-nowrap px-4 py-2.5 text-eyebrow font-semibold uppercase tracking-[0.1em] transition-colors"
       style={{ color: active ? "var(--color-accent)" : "var(--color-fg-subtle)" }}
     >
       <Icon size={14} strokeWidth={1.75} />
       {label}
       {active ? (
         <span
-          className="absolute inset-x-0 -bottom-px h-0.5"
+          className="absolute inset-x-0 bottom-0 h-0.5"
           style={{
             background:
               "linear-gradient(90deg, var(--color-accent), color-mix(in srgb, var(--color-accent) 8%, transparent) 92%)",

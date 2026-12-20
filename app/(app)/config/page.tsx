@@ -153,7 +153,7 @@ export default async function ConfigPage(props: {
 
       <div className="mt-8 flex flex-col items-start gap-8 md:flex-row">
         <aside className="w-full shrink-0 md:sticky md:top-24 md:w-56">
-          <nav className="flex gap-2 overflow-x-auto pb-4 md:flex-col md:overflow-x-visible md:pb-0 hide-scrollbar">
+          <nav className="hide-scrollbar flex gap-2 overflow-x-auto overscroll-x-contain pb-4 md:flex-col md:overflow-x-visible md:pb-0">
             {TABS.map((tab) => {
               const active = currentTab === tab.id;
               const Icon = tab.icon;
@@ -161,10 +161,10 @@ export default async function ConfigPage(props: {
                 <Link
                   key={tab.id}
                   href={`/config?tab=${tab.id}`}
-                  className={`flex shrink-0 items-center gap-3 rounded-lg px-3 py-2.5 text-sm font-medium transition-colors md:shrink ${
+                  className={`flex min-h-[44px] shrink-0 items-center gap-3 rounded-lg px-3 py-2.5 text-sm font-medium transition-colors md:shrink ${
                     active
-                      ? "bg-[var(--color-accent)] text-[var(--color-bg)]"
-                      : "text-[var(--color-fg-muted)] hover:bg-[var(--color-card)] hover:text-[var(--color-fg)]"
+                      ? "btn-liquid-primary"
+                      : "focus-gold text-[var(--color-fg-muted)] hover:bg-[var(--color-card)] hover:text-[var(--color-fg)]"
                   }`}
                 >
                   <Icon size={18} />
@@ -312,7 +312,7 @@ export default async function ConfigPage(props: {
 
                 <Reveal className="min-w-0" delay={1 * STAGGER_MS}>
                   <FoldCard index={idx()} className="min-w-0">
-                    <CardHead icon={Volume2} title="Voz do Toube" />
+                    <CardHead icon={Volume2} title="Voz do Vie" />
                     <p className="mb-3 text-sm" style={{ color: "var(--color-fg-muted)" }}>
                       A voz que lê as respostas do assistente — toca a amostra e escolhe.
                     </p>

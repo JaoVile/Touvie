@@ -2,6 +2,7 @@
 
 import type { Message } from "@/app/(app)/toube/ToubeConversation";
 import { createSession, deleteSession } from "@/app/(app)/toube/sessions-actions";
+import { VieOrb } from "@/components/VieOrb";
 import { MotionIcon } from "@/components/motion";
 import { Dumbbell, MessageSquarePlus, MessagesSquare, Sparkles, Trash2, X } from "lucide-react";
 import { useTranslations } from "next-intl";
@@ -37,6 +38,7 @@ export function FloatingToube() {
   const [loadError, setLoadError] = useState(false);
   const [view, setView] = useState<"chat" | "list">("chat");
   const [sessions, setSessions] = useState<SessionLite[]>([]);
+  const [vieTyping, setVieTyping] = useState(false);
 
   // Oculta em /toube, /toube/* e /diario (não em rotas futuras tipo /toubeXYZ).
   if (
@@ -71,6 +73,7 @@ export function FloatingToube() {
     setSummary(null);
     setLoadError(false);
     setView("chat");
+    setVieTyping(false);
   }
 
   async function openList() {
@@ -119,50 +122,74 @@ export function FloatingToube() {
           type="button"
           onClick={openPanel}
           title={t("openPanel")}
-          className="btn-liquid-primary fixed right-5 bottom-[calc(4.75rem+env(safe-area-inset-bottom))] z-40 flex size-13 items-center justify-center rounded-full hover:scale-105 sm:bottom-5"
+          aria-label={t("openPanel")}
+          className="toube-orb focus-gold fixed right-[max(0.875rem,env(safe-area-inset-right))] bottom-[calc(4.65rem+env(safe-area-inset-bottom))] z-40 flex size-11 items-center justify-center overflow-hidden rounded-full sm:right-5 sm:bottom-5 sm:size-13"
         >
-          <MotionIcon preset="star">
-            <Sparkles className="size-5" />
-          </MotionIcon>
+          <span aria-hidden="true" className="toube-orb__layer toube-orb__layer--a" />
+          <span aria-hidden="true" className="toube-orb__layer toube-orb__layer--b" />
+          <span aria-hidden="true" className="toube-orb__core" />
+          <span className="relative z-10 text-[#fffdf7] drop-shadow-[0_1px_4px_rgba(8,12,28,0.55)]">
+            <MotionIcon preset="star">
+              <Sparkles className="size-4.5 sm:size-5" />
+            </MotionIcon>
+          </span>
         </button>
       ) : null}
 
       {open ? (
-        <aside className="toube-panel fixed right-0 bottom-0 left-0 z-50 flex h-[92dvh] flex-col overflow-hidden rounded-t-2xl md:top-4 md:right-4 md:bottom-4 md:left-auto md:h-auto md:w-[400px] md:rounded-3xl">
-          <header
-            className="flex items-center gap-2 border-b px-3 py-2.5"
-            style={{ borderColor: "color-mix(in srgb, var(--color-border) 40%, transparent)" }}
-          >
-            <Sparkles className="size-4" style={{ color: "var(--color-accent)" }} />
-            <span className="gradient-text text-sm font-semibold">Toube</span>
+        <aside className="toube-panel fixed right-0 bottom-0 left-0 z-50 flex h-[92dvh] flex-col overflow-hidden overscroll-contain rounded-t-3xl pb-[env(safe-area-inset-bottom)] md:top-4 md:right-4 md:bottom-4 md:left-auto md:h-auto md:w-[400px] md:rounded-3xl md:pb-0">
+          <header className="vie-header flex shrink-0 items-center gap-2.5 px-3.5 py-2.5">
+            <VieOrb size="sm" />
+            <div className="flex min-w-0 flex-1 flex-col">
+              <span className="gradient-text text-sm leading-tight font-semibold">Vie</span>
+              <span className="mt-0.5 flex items-center gap-1.5 text-[11px] leading-none">
+                <span
+                  aria-hidden="true"
+                  className={`size-1.5 rounded-full ${
+                    vieTyping ? "vie-status-dot--typing" : "vie-status-dot"
+                  }`}
+                />
+                <span
+                  style={{
+                    color: vieTyping ? "#f7dc84" : "rgb(134 239 172 / 0.95)",
+                  }}
+                >
+                  {vieTyping ? t("typingShort") : t("online")}
+                </span>
+              </span>
+            </div>
             <button
               type="button"
               onClick={view === "list" ? () => setView("chat") : openList}
               title={t("chats")}
-              className="chip-liquid-glass flex items-center gap-1 rounded-full border px-2.5 py-1 text-xs font-medium"
+              aria-label={t("chats")}
+              className="chip-liquid-glass focus-gold flex min-h-10 min-w-10 items-center justify-center gap-1 rounded-full border px-2.5 py-1 text-xs font-medium sm:min-h-0 sm:min-w-0"
               style={{
                 color: "var(--color-fg-muted)",
               }}
             >
-              <MessagesSquare className="size-3" />
-              {t("chats")}
+              <MessagesSquare className="size-3.5 sm:size-3" />
+              <span className="hidden sm:inline">{t("chats")}</span>
             </button>
             <Link
               href="/toube/planos"
               onClick={closePanel}
-              className="chip-liquid-glass ml-auto flex items-center gap-1 rounded-full border px-2.5 py-1 text-xs font-medium"
+              title={t("plans")}
+              aria-label={t("plans")}
+              className="chip-liquid-glass focus-gold flex min-h-10 min-w-10 items-center justify-center gap-1 rounded-full border px-2.5 py-1 text-xs font-medium sm:min-h-0 sm:min-w-0"
               style={{
                 color: "var(--color-accent)",
               }}
             >
-              <Dumbbell className="size-3" />
-              {t("plans")}
+              <Dumbbell className="size-3.5 sm:size-3" />
+              <span className="hidden sm:inline">{t("plans")}</span>
             </Link>
             <button
               type="button"
               onClick={closePanel}
               title={t("close")}
-              className="focus-gold rounded-lg p-1.5"
+              aria-label={t("close")}
+              className="focus-gold flex size-10 items-center justify-center rounded-full transition-colors hover:bg-white/10 sm:size-auto sm:p-1.5"
               style={{ color: "var(--color-fg-muted)" }}
             >
               <X className="size-4" />
@@ -226,6 +253,7 @@ export function FloatingToube() {
                   variant="panel"
                   sessionId={sessionId}
                   summary={summary}
+                  onSendingChange={setVieTyping}
                 />
               </>
             )}

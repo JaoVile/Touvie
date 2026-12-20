@@ -13,12 +13,12 @@ const ITEMS = [
 
 export function Ticker() {
   return (
-    <div className="mb-6 border-y py-3" style={{ borderColor: "var(--color-border)" }}>
+    <div className="ticker-glass mb-6 overflow-hidden rounded-full px-4 py-2.5">
       <Marquee
         duration={48}
         gap="2.5rem"
         className="eyebrow"
-        style={{ color: "var(--color-accent)", "--marquee-fade": "48px" } as React.CSSProperties}
+        style={{ color: "#f6dc84", "--marquee-fade": "48px" } as React.CSSProperties}
       >
         {ITEMS.map((label) => (
           <span key={label}>

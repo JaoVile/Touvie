@@ -47,8 +47,7 @@ export function CTA() {
             <Magnetic strength={0.45} radius={90}>
               <Link
                 href="/login"
-                className="btn-liquid-primary landing-cta-shine inline-flex items-center rounded-full px-8 py-3.5 text-sm font-semibold active:scale-[0.98]"
-                style={{ color: "var(--color-bg)" }}
+                className="btn-liquid-primary inline-flex items-center rounded-full px-8 py-3.5 text-sm font-semibold"
               >
                 Entrar no Touvie
               </Link>

@@ -2,6 +2,7 @@ import { CircleText } from "@/components/CircleText";
 import { Parallax } from "@/components/Parallax";
 import { Reveal } from "@/components/Reveal";
 import { ScrollFade } from "@/components/ScrollFade";
+import { LuminousType } from "@/components/motion/LuminousType";
 import { formatDateBRT, greetingForHour } from "@/lib/datetime";
 import type { ReactNode } from "react";
 
@@ -58,7 +59,7 @@ const HERO_CONFIG = {
   nameSize: "text-[3.25rem] sm:text-[4.75rem]",
 } as const;
 
-type Stat = { label: string; node: ReactNode; color: string };
+type Stat = { label: string; node: ReactNode; color: string; glow?: string };
 
 export function Hero({ heroName, stats, now }: { heroName: string; stats: Stat[]; now: Date }) {
   return (
@@ -104,7 +105,7 @@ export function Hero({ heroName, stats, now }: { heroName: string; stats: Stat[]
                 }}
               />
               <h1 className={`display relative leading-[1.05] ${HERO_CONFIG.nameSize}`}>
-                <span className="display-i gradient-text-anim">{heroName}</span>
+                <LuminousType className="display-i">{heroName}</LuminousType>
               </h1>
             </div>
 
@@ -141,22 +142,25 @@ export function Hero({ heroName, stats, now }: { heroName: string; stats: Stat[]
               <span className="h-px w-10" style={{ background: "var(--color-border)" }} />
             </div>
 
-            <dl className="glass mt-10 flex w-full overflow-hidden">
+            <dl className="glass kpi-bar-glass mt-10 flex w-full overflow-hidden rounded-3xl sm:rounded-full">
               {stats.map((s, i) => (
                 <div
                   key={s.label}
-                  className="flex-1 px-4 py-3.5 sm:px-6"
-                  style={i > 0 ? { borderLeft: "1px solid var(--color-border)" } : undefined}
+                  className="flex-1 px-3 py-3.5 sm:px-6 sm:py-4"
+                  style={i > 0 ? { borderLeft: "1px solid rgb(255 255 255 / 0.14)" } : undefined}
                 >
                   <dt
-                    className="text-eyebrow font-semibold uppercase tracking-[0.13em]"
-                    style={{ color: "var(--color-fg-subtle)" }}
+                    className="text-eyebrow font-semibold uppercase tracking-[0.14em]"
+                    style={{ color: "rgb(252 246 228 / 0.88)" }}
                   >
                     {s.label}
                   </dt>
                   <dd
-                    className="mt-1 font-mono text-lg font-semibold leading-none sm:text-xl"
-                    style={{ color: s.color }}
+                    className="mt-1.5 font-mono text-lg font-semibold leading-none tracking-tight sm:text-xl"
+                    style={{
+                      color: s.color,
+                      textShadow: s.glow,
+                    }}
                   >
                     {s.node}
                   </dd>

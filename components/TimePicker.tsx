@@ -94,7 +94,9 @@ export function TimePicker({
         type="button"
         onClick={() => setOpen((o) => !o)}
         className={`flex w-full items-center justify-between gap-2 border outline-none transition focus:ring-2 ${
-          compact ? "rounded px-2 py-1 text-xs" : "rounded-lg px-3 py-2 text-sm"
+          compact
+            ? "rounded px-2 py-1 text-xs"
+            : "min-h-[44px] rounded-lg px-3 py-2 text-sm sm:min-h-0"
         }`}
         style={{
           background: "var(--color-card)",

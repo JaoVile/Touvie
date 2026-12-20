@@ -92,8 +92,8 @@ export function RemindersClient({
         </p>
       ) : reminders.length === 0 ? (
         <p className="text-sm" style={{ color: "var(--color-fg-subtle)" }}>
-          Nenhum lembrete agendado. Peça ao Toube ("me lembra às 18h de…") ou crie na aba Lembretes
-          da dieta.
+          Nenhum lembrete agendado. Peça ao Vie ("me lembra às 18h de…") ou crie na aba Lembretes da
+          dieta.
         </p>
       ) : (
         <ul className="space-y-2">

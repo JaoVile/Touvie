@@ -1,4 +1,5 @@
 import { TouvieEmblem } from "@/components/brand/TouvieEmblem";
+import { LuminousType } from "@/components/motion/LuminousType";
 import { cn } from "@/lib/utils";
 import type { LucideIcon } from "lucide-react";
 import type { ReactNode } from "react";
@@ -86,7 +87,7 @@ export function GradientHeader({
             </p>
           ) : null}
           <h1 className="display text-h1 leading-[1.05] sm:text-display">
-            <span className="gradient-text">{title}</span>
+            <LuminousType>{title}</LuminousType>
           </h1>
           {subtitle ? (
             <p className="mt-1.5 text-sm" style={{ color: "var(--color-fg-muted)" }}>

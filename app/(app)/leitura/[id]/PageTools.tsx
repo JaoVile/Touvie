@@ -358,7 +358,7 @@ function IaTab({ text }: { text: string }) {
       if (!res.ok || !data.answer) throw new Error(data.error ?? "falha");
       setAnswer(data.answer);
     } catch {
-      setError("O Toube está fora do ar agora. Tente de novo.");
+      setError("O Vie está fora do ar agora. Tente de novo.");
     } finally {
       setLoading(false);
     }
@@ -415,7 +415,7 @@ function IaTab({ text }: { text: string }) {
           Perguntar
         </button>
       </div>
-      {loading ? <Spinner label="O Toube está pensando…" /> : null}
+      {loading ? <Spinner label="O Vie está pensando…" /> : null}
       {error ? (
         <p className="text-sm" style={{ color: "var(--color-danger)" }}>
           {error}

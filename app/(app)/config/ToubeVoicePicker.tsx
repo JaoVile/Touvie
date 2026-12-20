@@ -7,11 +7,11 @@ import { useEffect, useState } from "react";
 // As frases passam pelo sanitize da voz, então "Toube"/"Touvie" já saem com a
 // pronúncia corrigida (Toubi/Tuvi).
 const AMOSTRA: Record<string, string> = {
-  pt: "Oi! Eu sou o Toube, seu parceiro aqui no Touvie. Bora organizar o seu dia?",
-  en: "Hi! I'm Toube, your partner here in Touvie. Let's organize your day!",
+  pt: "Oi! Eu sou o Vie, seu parceiro aqui no Touvie. Bora organizar o seu dia?",
+  en: "Hi! I'm Vie, your partner here in Touvie. Let's organize your day!",
   // Multilíngues: a amostra mistura os dois idiomas pra mostrar a MESMA voz nos dois.
   multi:
-    "Oi! Eu sou o Toube, seu parceiro aqui no Touvie. And I can also speak English with this same voice!",
+    "Oi! Eu sou o Vie, seu parceiro aqui no Touvie. And I can also speak English with this same voice!",
 };
 const CONFIRMA: Record<string, string> = {
   pt: "Pronto! Agora eu falo com esta voz.",

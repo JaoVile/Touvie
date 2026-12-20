@@ -2,6 +2,7 @@ import { AnimatedCounter } from "@/components/AnimatedCounter";
 import { Col } from "@/components/grid/Grid";
 import { getUserClaims } from "@/lib/supabase/auth";
 import type { ReactNode } from "react";
+import { DashboardCardMotion } from "./DashboardCardMotion";
 import { FinanceCard } from "./FinanceCard";
 import { GoalsCard } from "./GoalsCard";
 import { Hero } from "./Hero";
@@ -29,13 +30,13 @@ export async function HeroSection() {
     getUserClaims(),
   ]);
 
-  const { totalHabits, doneCount, consistencyScore, consistencyColor } = routineStats;
+  const { totalHabits, doneCount, consistencyScore } = routineStats;
   const { monthNet } = finance;
 
   const heroName =
     profile?.display_name?.trim() || profile?.full_name?.trim() || displayName(claims?.email ?? "");
 
-  const stats: { label: string; node: ReactNode; color: string }[] = [
+  const stats: { label: string; node: ReactNode; color: string; glow?: string }[] = [
     {
       label: "Hábitos hoje",
       node:
@@ -44,17 +45,25 @@ export async function HeroSection() {
         ) : (
           "—"
         ),
-      color: "var(--color-fg)",
+      color: "#fffdf7",
+      glow: "0 0 18px rgb(245 220 140 / 0.32)",
     },
     {
       label: "Consistência",
       node: <AnimatedCounter to={consistencyScore} suffix="%" delay={240} />,
-      color: consistencyColor,
+      color: consistencyScore >= 70 ? "#86efac" : consistencyScore >= 40 ? "#f7dc84" : "#fecdd3",
+      glow:
+        consistencyScore >= 70
+          ? "0 0 18px rgb(110 231 183 / 0.35)"
+          : consistencyScore >= 40
+            ? "0 0 18px rgb(240 202 88 / 0.32)"
+            : "0 0 18px rgb(251 113 133 / 0.32)",
     },
     {
       label: "Saldo do mês",
       node: <AnimatedCounter to={monthNet} currency delay={380} />,
-      color: monthNet >= 0 ? "var(--color-success)" : "var(--color-danger)",
+      color: monthNet >= 0 ? "#86efac" : "#fecdd3",
+      glow: monthNet >= 0 ? "0 0 18px rgb(110 231 183 / 0.32)" : "0 0 18px rgb(251 113 133 / 0.32)",
     },
   ];
 
@@ -64,18 +73,20 @@ export async function HeroSection() {
 export async function RoutineSection() {
   const stats = await getRoutineStats();
   return (
-    <Col span={7} spanSm={6} reveal>
-      <RoutineCard
-        routine={stats.routine}
-        completedToday={stats.completedToday}
-        streaks={stats.streaks}
-        topStreaks={stats.topStreaks}
-        consistencyScore={stats.consistencyScore}
-        consistencyColor={stats.consistencyColor}
-        doneCount={stats.doneCount}
-        totalHabits={stats.totalHabits}
-        allDone={stats.allDone}
-      />
+    <Col span={7} spanSm={6}>
+      <DashboardCardMotion delay={0}>
+        <RoutineCard
+          routine={stats.routine}
+          completedToday={stats.completedToday}
+          streaks={stats.streaks}
+          topStreaks={stats.topStreaks}
+          consistencyScore={stats.consistencyScore}
+          consistencyColor={stats.consistencyColor}
+          doneCount={stats.doneCount}
+          totalHabits={stats.totalHabits}
+          allDone={stats.allDone}
+        />
+      </DashboardCardMotion>
     </Col>
   );
 }
@@ -83,8 +94,10 @@ export async function RoutineSection() {
 export async function GoalsSection() {
   const goals = await getGoals();
   return (
-    <Col span={5} spanSm={3} reveal delay={80}>
-      <GoalsCard goals={goals} />
+    <Col span={5} spanSm={3}>
+      <DashboardCardMotion delay={0.07}>
+        <GoalsCard goals={goals} />
+      </DashboardCardMotion>
     </Col>
   );
 }
@@ -92,8 +105,10 @@ export async function GoalsSection() {
 export async function TasksSection() {
   const tasks = await getTasks();
   return (
-    <Col span={5} spanSm={3} reveal delay={160}>
-      <TasksCard tasks={tasks} />
+    <Col span={5} spanSm={3}>
+      <DashboardCardMotion delay={0.14}>
+        <TasksCard tasks={tasks} />
+      </DashboardCardMotion>
     </Col>
   );
 }
@@ -101,13 +116,15 @@ export async function TasksSection() {
 export async function FinanceSection() {
   const finance = await getFinanceStats();
   return (
-    <Col span={7} spanSm={6} reveal delay={240}>
-      <FinanceCard
-        hasTransactions={finance.hasTransactions}
-        monthIncome={finance.monthIncome}
-        monthExpense={finance.monthExpense}
-        monthNet={finance.monthNet}
-      />
+    <Col span={7} spanSm={6}>
+      <DashboardCardMotion delay={0.21}>
+        <FinanceCard
+          hasTransactions={finance.hasTransactions}
+          monthIncome={finance.monthIncome}
+          monthExpense={finance.monthExpense}
+          monthNet={finance.monthNet}
+        />
+      </DashboardCardMotion>
     </Col>
   );
 }
