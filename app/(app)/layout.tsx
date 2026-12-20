@@ -4,7 +4,6 @@ import { InstallPrompt } from "@/components/InstallPrompt";
 import { Nav } from "@/components/Nav";
 import { PillarNav } from "@/components/PillarNav";
 import { ScrollProgress } from "@/components/ScrollProgress";
-import { SideLabel } from "@/components/SideLabel";
 import { SoundscapeLayer } from "@/components/SoundscapeLayer";
 import { FocusQuest } from "@/components/focus-quest/FocusQuest";
 import { GlassSpotlight } from "@/components/motion";
@@ -54,21 +53,19 @@ export default async function AppLayout({ children }: { children: ReactNode }) {
   }
 
   return (
-    <div className="flex min-h-dvh flex-col">
+    <div className="flex min-h-dvh flex-col md:flex-row">
       <AmbientAura />
       <GlassSpotlight />
       <SoundscapeLayer />
       {focusEnabled && <FocusQuest initial={todayQuest} />}
       <ScrollProgress />
-      <SideLabel />
       <Nav primary={navPrimary} />
-      <main
-        className="mx-auto w-full max-w-7xl flex-1 pt-[max(0.75rem,env(safe-area-inset-top))] pr-[max(0.75rem,env(safe-area-inset-right))] pl-[max(0.75rem,env(safe-area-inset-left))] sm:px-6 sm:pt-10"
-        style={{ paddingBottom: "calc(4.75rem + env(safe-area-inset-bottom))" }}
-      >
-        <PillarNav />
-        {children}
-      </main>
+      <div className="min-w-0 flex-1">
+        <main className="mx-auto w-full max-w-6xl pt-[max(0.75rem,env(safe-area-inset-top))] pr-[max(0.75rem,env(safe-area-inset-right))] pb-[calc(4.75rem+env(safe-area-inset-bottom))] pl-[max(0.75rem,env(safe-area-inset-left))] md:px-6 md:py-6 lg:px-10 lg:py-8">
+          <PillarNav />
+          {children}
+        </main>
+      </div>
       <FloatingToube />
       <InstallPrompt />
     </div>

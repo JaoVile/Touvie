@@ -55,12 +55,14 @@ export function FinanceCard({
 
       <div className="mt-auto">
         <CardLink href="/financas?t=graficos">Ver gráficos</CardLink>
-        <p
-          className="mt-3 border-t pt-3 text-[0.7rem] italic"
-          style={{ borderColor: "var(--color-border)", color: "var(--color-fg-subtle)" }}
-        >
-          "A maneira mais confiável de prever o futuro é criá-lo."
-        </p>
+        {hasTransactions ? (
+          <p
+            className="mt-3 border-t pt-3 text-[0.7rem] italic"
+            style={{ borderColor: "var(--color-border)", color: "var(--color-fg-subtle)" }}
+          >
+            "A maneira mais confiável de prever o futuro é criá-lo."
+          </p>
+        ) : null}
       </div>
     </FoldCard>
   );

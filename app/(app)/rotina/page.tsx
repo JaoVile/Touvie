@@ -1,4 +1,3 @@
-import { PageGlyphs } from "@/components/PageGlyphs";
 import { Reveal } from "@/components/Reveal";
 import { CardHead } from "@/components/glass/CardHead";
 import { FoldCard } from "@/components/glass/FoldCard";
@@ -68,8 +67,6 @@ export default async function RotinaPage({ searchParams }: { searchParams: Searc
 
   return (
     <>
-      <PageGlyphs variant="routine" />
-
       <Reveal>
         <GradientHeader
           icon={CalendarDays}

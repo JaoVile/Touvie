@@ -1,6 +1,9 @@
+import { geminiChat } from "./groq";
+
 // Cliente do assistente Toube. Usa a API da Z.ai (compatível com OpenAI); o
 // modelo `glm-4.7-flash` é gratuito. Trocar por "glm-5.2" (pago) melhora a
 // qualidade sem mexer em mais nada. A key vive SÓ no servidor (ZAI_API_KEY).
+// Sem ZAI_API_KEY (ou com AI_PROVIDER="gemini"), cai pro Gemini em lib/groq.ts.
 const ZAI_URL = "https://api.z.ai/api/paas/v4/chat/completions";
 const MODEL = "glm-4.7-flash";
 
@@ -512,7 +515,22 @@ type WireMessage =
 
 async function zaiChat(messages: WireMessage[], toolChoice: "auto" | "required" = "auto") {
   const key = process.env.ZAI_API_KEY;
-  if (!key) throw new Error("ZAI_API_KEY não configurada");
+  if (!key || process.env.AI_PROVIDER === "gemini") {
+    if (!process.env.GEMINI_API_KEY) {
+      throw new Error("Nenhuma chave de IA configurada (defina ZAI_API_KEY ou GEMINI_API_KEY)");
+    }
+    const data = await geminiChat({
+      tools: [...TOOLS, ...READ_TOOLS],
+      tool_choice: toolChoice,
+      messages,
+      temperature: 0.8,
+      // Folga pro thinking interno do gemini-flash-latest antes da resposta/tool_call.
+      max_tokens: 1500,
+    });
+    return data.choices?.[0]?.message as
+      | { content?: string; tool_calls?: RawToolCall[] }
+      | undefined;
+  }
   const res = await fetch(ZAI_URL, {
     method: "POST",
     headers: {

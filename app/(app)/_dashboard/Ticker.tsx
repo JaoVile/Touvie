@@ -13,7 +13,7 @@ const ITEMS = [
 
 export function Ticker() {
   return (
-    <div className="ticker-glass mb-6 overflow-hidden rounded-full px-4 py-2.5">
+    <div className="ticker-glass mb-5 overflow-hidden rounded-full px-4 py-2">
       <Marquee
         duration={48}
         gap="2.5rem"

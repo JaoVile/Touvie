@@ -11,7 +11,7 @@ export function CardLink({ href, children }: { href: string; children: ReactNode
         <Link
           href={href}
           className="focus-gold dashboard-card-link group/lnk inline-flex min-h-[38px] items-center gap-1 rounded-full px-2.5 py-1.5 text-eyebrow font-semibold uppercase tracking-[0.11em] sm:min-h-0 sm:py-1"
-          style={{ color: "#f5d779" }}
+          style={{ color: "#f0e4b0" }}
         >
           <span className="link-underline">{children}</span>
           <span className="transition-transform group-hover/lnk:translate-x-0.5">→</span>
@@ -36,7 +36,7 @@ export function EmptyState({
     <div
       className={`flex flex-wrap items-center gap-2.5${centered ? " flex-col justify-center sm:flex-row" : ""}`}
     >
-      <p className="text-sm" style={{ color: "rgb(250 244 228 / 0.9)" }}>
+      <p className="text-sm" style={{ color: "rgb(244 239 228 / 0.88)" }}>
         {children}
       </p>
       <Link className="focus-gold empty-cta-chip" href={href}>

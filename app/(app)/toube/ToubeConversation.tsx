@@ -322,16 +322,20 @@ export function ToubeConversation({
     onSendingChange?.(sending);
   }, [sending, onSendingChange]);
 
-  async function send() {
-    const typed = input.trim();
-    if ((!typed && !attachment) || busy) return;
+  async function send(overrideText?: string) {
+    const typed = (typeof overrideText === "string" ? overrideText : input).trim();
+    const hasOverride = typeof overrideText === "string";
+    if ((!typed && (hasOverride || !attachment)) || busy) return;
     // O anexo vira um bloco junto da mensagem — o Toube "vê" o conteúdo extraído.
-    const text = attachment
-      ? `${typed || t("attachDefaultMsg")}\n\n[ANEXO ${attachment.kind} — ${attachment.name}]:\n${attachment.text}`
-      : typed;
+    const text =
+      !hasOverride && attachment
+        ? `${typed || t("attachDefaultMsg")}\n\n[ANEXO ${attachment.kind} — ${attachment.name}]:\n${attachment.text}`
+        : typed;
     setError(undefined);
-    setInput("");
-    setAttachment(undefined);
+    if (!hasOverride) {
+      setInput("");
+      setAttachment(undefined);
+    }
     setMessages((m) => [
       ...m,
       { role: "user", content: text, created_at: new Date().toISOString() },
@@ -636,9 +640,9 @@ export function ToubeConversation({
           style={
             planMode
               ? {
-                  color: "#fffdf7",
-                  background: "linear-gradient(135deg, #d4a22a 0%, #4c86ef 100%)",
-                  boxShadow: "inset 0 1px 0 rgb(255 255 255 / 0.4)",
+                  color: "#0c1730",
+                  background: "linear-gradient(135deg, #fff6d6 0%, #e2d08f 100%)",
+                  boxShadow: "inset 0 1px 0 rgb(255 255 248 / 0.62)",
                 }
               : { color: "rgb(236 242 255 / 0.78)" }
           }
@@ -682,7 +686,7 @@ export function ToubeConversation({
             aria-label={voiceOn ? t("tVoiceOff") : t("tVoiceOn")}
             aria-pressed={voiceOn}
             className="focus-gold flex size-9 shrink-0 items-center justify-center rounded-full transition-colors hover:bg-white/10"
-            style={{ color: voiceOn ? "#f7dc84" : "rgb(236 242 255 / 0.72)" }}
+            style={{ color: voiceOn ? "#f0e4b0" : "rgb(245 242 234 / 0.7)" }}
           >
             {voiceOn ? <Volume2 className="size-4" /> : <VolumeX className="size-4" />}
           </button>
@@ -700,7 +704,7 @@ export function ToubeConversation({
         ) : hasDraft || !micOk ? (
           <button
             type="button"
-            onClick={send}
+            onClick={() => send()}
             disabled={busy || !hasDraft}
             title={t("send")}
             aria-label={t("send")}
@@ -733,7 +737,7 @@ export function ToubeConversation({
       >
         {summary && (
           <div className="vie-proposal-card rounded-2xl border border-white/15 px-3.5 py-2.5 text-sm text-[#eef2ff]/90">
-            <div className="mb-1 text-xs font-semibold text-[#f7dc84]">{t("resumoTitulo")}</div>
+            <div className="mb-1 text-xs font-semibold text-[#f0e4b0]">{t("resumoTitulo")}</div>
             <p className="whitespace-pre-wrap text-xs leading-relaxed text-[#eef2ff]/85">
               {summary}
             </p>
@@ -903,7 +907,7 @@ export function ToubeConversation({
                             style={{
                               background: danger
                                 ? "linear-gradient(135deg, #e11d48 0%, #be123c 100%)"
-                                : "linear-gradient(135deg, #c99a26 0%, #3b74e2 100%)",
+                                : "linear-gradient(135deg, #e2d08f 0%, #5f501e 100%)",
                             }}
                           >
                             {p.status === "running"
@@ -965,12 +969,12 @@ export function ToubeConversation({
               className="vie-bubble vie-bubble--assistant flex w-fit items-center gap-2 self-start rounded-[20px] rounded-bl-sm px-3.5 py-2.5"
               aria-label={t("typing")}
             >
-              <span className="text-[11px] font-semibold text-[#f7dc84]">{t("typingShort")}</span>
+              <span className="text-[11px] font-semibold text-[#f0e4b0]">{t("typingShort")}</span>
               <span className="flex items-center gap-1" aria-hidden="true">
                 {[0, 1, 2].map((dotIndex) => (
                   <motion.span
                     key={dotIndex}
-                    className="size-1.5 rounded-full bg-[#f7dc84]"
+                    className="size-1.5 rounded-full bg-[#f0e4b0]"
                     animate={
                       motionDisabled
                         ? undefined
@@ -1013,7 +1017,7 @@ export function ToubeConversation({
           style={{ borderColor: "rgb(248 214 114 / 0.45)" }}
         >
           <div className="flex items-center justify-between gap-2 px-1 pb-1.5">
-            <span className="flex items-center gap-1.5 text-xs font-semibold text-[#f7dc84]">
+            <span className="flex items-center gap-1.5 text-xs font-semibold text-[#f0e4b0]">
               <Dumbbell className="size-3.5" />
               {t("planTitle")}
             </span>
@@ -1023,7 +1027,7 @@ export function ToubeConversation({
                 onClick={commitPlan}
                 disabled={busy}
                 className="focus-gold rounded-full px-3 py-1 text-xs font-semibold text-[#fffdf7] disabled:opacity-50"
-                style={{ background: "linear-gradient(135deg, #c99a26 0%, #3b74e2 100%)" }}
+                style={{ background: "linear-gradient(135deg, #e2d08f 0%, #5f501e 100%)" }}
               >
                 {committing ? t("planCreating") : t("planCreate")}
               </button>
@@ -1047,7 +1051,7 @@ export function ToubeConversation({
           }`}
           style={{ borderColor: "rgb(248 214 114 / 0.45)" }}
         >
-          <Paperclip className="size-3 text-[#f7dc84]" />
+          <Paperclip className="size-3 text-[#f0e4b0]" />
           <span className="max-w-48 truncate">
             {attachment.name} ({attachment.kind})
           </span>
@@ -1060,6 +1064,26 @@ export function ToubeConversation({
           >
             <X className="size-3" />
           </button>
+        </div>
+      ) : null}
+
+      {!planMode && !sending && messages.length <= 2 ? (
+        <div
+          className={`flex flex-wrap items-center gap-2 ${
+            isPanel ? "px-1 pb-1.5" : "px-3 pb-2 sm:px-5"
+          }`}
+        >
+          {["Organizar meu dia", "Quanto gastei este mês?", "Criar um hábito"].map((prompt) => (
+            <button
+              key={prompt}
+              type="button"
+              onClick={() => send(prompt)}
+              disabled={busy || recording}
+              className="chip-liquid-glass focus-gold inline-flex min-h-[34px] items-center rounded-full border px-3.5 py-1.5 text-xs font-medium text-[rgb(245_242_234_/_0.9)] transition hover:border-[rgb(240_228_176_/_0.46)] hover:text-[#fff6d6] disabled:opacity-40"
+            >
+              {prompt}
+            </button>
+          ))}
         </div>
       ) : null}
 

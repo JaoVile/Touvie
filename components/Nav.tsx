@@ -33,10 +33,10 @@ function navIconPreset(href: string): MotionIconPreset {
 
 /**
  * Navegação do app em 6 pilares:
- *  - Desktop (sm+): barra superior com Hoje, Plano, Finanças, Corpo, Caderno,
- *    Ajustes + atalhos discretos para Busca e Toube no canto direito.
- *  - Mobile (<sm): barra inferior com 4 pilares configuráveis (`nav_primary`)
- *    + "Mais" (pilar restante + Busca + Toube) + Ajustes fixo.
+ *  - Desktop (md+): sidebar lateral esquerda fixa (228px) em vidro fosco com
+ *    marca Touvie, os 6 pilares verticais e atalhos rápidos (Busca e Vie) na base.
+ *  - Mobile (<md): barra inferior com 4 pilares configuráveis (`nav_primary`)
+ *    + "Mais" (pilar restante + Busca + Vie) + Ajustes fixo.
  */
 export function Nav({ primary }: { primary?: string[] | null }) {
   const pathname = usePathname();
@@ -66,25 +66,40 @@ export function Nav({ primary }: { primary?: string[] | null }) {
   const CONFIG: NavItem = toItem(NAV_CONFIG);
   const ALL: NavItem[] = [...NAV_ITEMS.map(toItem), CONFIG];
 
-  const itemCls = (active: boolean) =>
+  const mobileItemCls = (active: boolean) =>
     cn(
       "focus-gold relative flex min-h-[46px] flex-1 flex-col items-center justify-center gap-0.5 rounded-full px-1 py-1.5 text-[10px] font-medium transition-colors duration-200 ease-out",
-      "sm:min-h-0 sm:flex-row sm:gap-1.5 sm:px-3 sm:py-2 sm:text-xs",
       active ? "text-[#fffdf7]" : "opacity-75 hover:bg-[var(--color-card)] hover:opacity-100",
     );
 
-  const renderDockPill = (layoutId: string) =>
+  const desktopItemCls = (active: boolean) =>
+    cn(
+      "focus-gold relative flex w-full items-center gap-2.5 rounded-xl px-3 py-2 text-[13.5px] font-medium transition-colors duration-200 ease-out",
+      active
+        ? "text-[#fffdf7]"
+        : "text-[rgb(228_235_250_/_0.74)] hover:bg-white/[0.06] hover:text-[#fffdf7]",
+    );
+
+  const renderDockPill = (layoutId: string, radiusClass = "rounded-full", withAccent = false) =>
     disabledMotion ? (
       <span
         aria-hidden="true"
-        className="btn-liquid-primary pointer-events-none absolute inset-0 rounded-full"
+        className={cn(
+          "nav-pill-active pointer-events-none absolute inset-0",
+          withAccent && "nav-pill-active--rail",
+          radiusClass,
+        )}
       />
     ) : (
       <motion.span
         layoutId={layoutId}
         transition={MOTION_TAB_SPRING}
         aria-hidden="true"
-        className="btn-liquid-primary pointer-events-none absolute inset-0 rounded-full"
+        className={cn(
+          "nav-pill-active pointer-events-none absolute inset-0",
+          withAccent && "nav-pill-active--rail",
+          radiusClass,
+        )}
       />
     );
 
@@ -96,81 +111,114 @@ export function Nav({ primary }: { primary?: string[] | null }) {
 
   return (
     <>
-      {/* ── Desktop (sm+): 6 pilares + atalhos rápidos (Busca e Toube) ── */}
-      <nav
-        className="shell-bar-glass sticky top-0 z-40 hidden border-b sm:block"
-        style={{ ...barStyle, paddingTop: "env(safe-area-inset-top)" }}
+      {/* ── Desktop (md+): sidebar lateral esquerda fixa (228px) ── */}
+      <aside
+        className="shell-sidebar-glass sticky top-0 z-40 hidden h-dvh w-[228px] shrink-0 flex-col border-r md:flex"
+        style={{
+          ...barStyle,
+          paddingTop: "max(1rem, env(safe-area-inset-top))",
+          paddingBottom: "max(0.875rem, env(safe-area-inset-bottom))",
+          paddingLeft: "env(safe-area-inset-left)",
+        }}
       >
-        <div className="mx-auto flex w-full max-w-7xl items-center gap-2 px-3 py-1.5">
-          <ul className="flex flex-1 items-stretch gap-1">
+        <div className="mb-5 px-4">
+          <Link
+            href="/"
+            className="focus-gold inline-flex items-center gap-2.5 rounded-xl py-1 pr-2 transition-opacity hover:opacity-90"
+          >
+            <img
+              src="/brand/touvie-mark.svg"
+              alt=""
+              width={26}
+              height={26}
+              className="h-[26px] w-[26px] shrink-0 select-none"
+              draggable={false}
+            />
+            <span className="text-[15px] font-semibold tracking-tight text-[#fffdf7]">Touvie</span>
+          </Link>
+        </div>
+
+        <nav aria-label="Navegação principal" className="min-h-0 flex-1 overflow-y-auto px-3">
+          <ul className="flex flex-col gap-1">
             {ALL.map((link) => {
               const active = isActive(link);
               return (
-                <li key={link.href} className="flex flex-1">
+                <li key={link.href}>
                   <Link
                     href={link.href}
                     aria-current={active ? "page" : undefined}
-                    className={itemCls(active)}
+                    className={desktopItemCls(active)}
                   >
-                    {active ? renderDockPill("nav-dock-desktop") : null}
-                    <span className="relative z-10 flex items-center justify-center gap-1.5">
+                    {active ? renderDockPill("nav-dock-desktop", "rounded-xl", true) : null}
+                    <span className="relative z-10 flex min-w-0 items-center gap-2.5">
                       <MotionIcon preset={navIconPreset(link.href)} active={active}>
-                        <link.Icon size={16} strokeWidth={1.75} className="shrink-0" aria-hidden />
+                        <link.Icon
+                          size={17}
+                          strokeWidth={1.75}
+                          className={cn("shrink-0", active && "text-[#f0e4b0]")}
+                          aria-hidden
+                        />
                       </MotionIcon>
-                      <span className="max-w-full truncate text-center leading-tight">
-                        {link.label}
-                      </span>
+                      <span className="truncate">{link.label}</span>
                     </span>
                   </Link>
                 </li>
               );
             })}
           </ul>
+        </nav>
 
-          <div
-            className="flex items-center gap-1 border-l pl-2"
-            style={{ borderColor: "var(--color-border)" }}
-          >
+        <div className="mt-3 border-t px-3 pt-3" style={{ borderColor: "rgb(255 255 255 / 0.08)" }}>
+          <ul className="flex flex-col gap-1">
             {EXTRA.map((link) => {
               const active = isActive(link);
+              const isVie = link.href === "/toube";
               return (
-                <Link
-                  key={link.href}
-                  href={link.href}
-                  aria-label={link.label}
-                  title={link.label}
-                  aria-current={active ? "page" : undefined}
-                  className={cn(
-                    "flex h-9 w-9 items-center justify-center rounded-lg transition-all duration-200 ease-out hover:-translate-y-0.5",
-                    active
-                      ? "btn-liquid-primary"
-                      : "focus-gold opacity-70 hover:bg-[var(--color-card)] hover:opacity-100",
-                  )}
-                >
-                  <MotionIcon preset={navIconPreset(link.href)} active={active}>
-                    <link.Icon size={17} strokeWidth={1.75} aria-hidden />
-                  </MotionIcon>
-                </Link>
+                <li key={link.href}>
+                  <Link
+                    href={link.href}
+                    aria-current={active ? "page" : undefined}
+                    className={cn(
+                      desktopItemCls(active),
+                      isVie &&
+                        !active &&
+                        "border border-[rgb(240_228_176_/_0.26)] bg-[rgb(240_228_176_/_0.06)] text-[#fff6d6] hover:border-[rgb(240_228_176_/_0.42)] hover:bg-[rgb(240_228_176_/_0.12)]",
+                    )}
+                  >
+                    {active ? renderDockPill("nav-dock-desktop", "rounded-xl", true) : null}
+                    <span className="relative z-10 flex min-w-0 items-center gap-2.5">
+                      <MotionIcon preset={navIconPreset(link.href)} active={active}>
+                        <link.Icon
+                          size={16}
+                          strokeWidth={1.75}
+                          className={cn("shrink-0", (isVie || active) && "text-[#f0e4b0]")}
+                          aria-hidden
+                        />
+                      </MotionIcon>
+                      <span className="truncate">{link.label}</span>
+                    </span>
+                  </Link>
+                </li>
               );
             })}
-          </div>
+          </ul>
         </div>
-      </nav>
+      </aside>
 
-      {/* ── Mobile (<sm): backdrop que fecha o painel "Mais" ao tocar fora ── */}
+      {/* ── Mobile (<md): backdrop que fecha o painel "Mais" ao tocar fora ── */}
       {moreOpen ? (
         <button
           type="button"
           aria-label="Fechar"
           onClick={() => setMoreOpen(false)}
-          className="fixed inset-0 z-30 cursor-default sm:hidden"
+          className="fixed inset-0 z-30 cursor-default md:hidden"
           style={{ background: "color-mix(in srgb, var(--color-bg) 55%, transparent)" }}
         />
       ) : null}
 
-      {/* ── Mobile (<sm): barra inferior enxuta ── */}
+      {/* ── Mobile (<md): barra inferior enxuta ── */}
       <nav
-        className="shell-bar-glass fixed inset-x-0 bottom-0 z-40 border-t sm:hidden"
+        className="shell-bar-glass fixed inset-x-0 bottom-0 z-40 border-t md:hidden"
         style={{
           ...barStyle,
           paddingBottom: "env(safe-area-inset-bottom)",
@@ -178,7 +226,7 @@ export function Nav({ primary }: { primary?: string[] | null }) {
           paddingRight: "env(safe-area-inset-right)",
         }}
       >
-        {/* Painel "Mais" — pilar restante + Busca + Toube */}
+        {/* Painel "Mais" — pilar restante + Busca + Vie */}
         {moreOpen ? (
           <div
             className="absolute inset-x-0 bottom-full overscroll-contain border-t p-2"
@@ -196,7 +244,7 @@ export function Nav({ primary }: { primary?: string[] | null }) {
                       className={cn(
                         "flex flex-col items-center justify-center gap-1 rounded-xl px-1 py-3 text-[11px] font-medium transition",
                         active
-                          ? "btn-liquid-primary"
+                          ? "nav-pill-active"
                           : "focus-gold opacity-75 hover:bg-[var(--color-card)] hover:opacity-100",
                       )}
                     >
@@ -221,7 +269,7 @@ export function Nav({ primary }: { primary?: string[] | null }) {
                   href={link.href}
                   onClick={() => setMoreOpen(false)}
                   aria-current={active ? "page" : undefined}
-                  className={itemCls(active)}
+                  className={mobileItemCls(active)}
                 >
                   {active ? renderDockPill("nav-dock-mobile") : null}
                   <span className="relative z-10 flex flex-col items-center justify-center gap-0.5">
@@ -242,7 +290,7 @@ export function Nav({ primary }: { primary?: string[] | null }) {
               type="button"
               onClick={() => setMoreOpen((v) => !v)}
               aria-expanded={moreOpen}
-              className={itemCls(moreActive || moreOpen)}
+              className={mobileItemCls(moreActive || moreOpen)}
             >
               <Ellipsis size={17} strokeWidth={1.75} className="shrink-0" aria-hidden />
               <span className="max-w-full truncate text-center leading-tight">{t("more")}</span>
@@ -254,7 +302,7 @@ export function Nav({ primary }: { primary?: string[] | null }) {
               href={CONFIG.href}
               onClick={() => setMoreOpen(false)}
               aria-current={isActive(CONFIG) ? "page" : undefined}
-              className={itemCls(isActive(CONFIG))}
+              className={mobileItemCls(isActive(CONFIG))}
             >
               {isActive(CONFIG) ? renderDockPill("nav-dock-mobile") : null}
               <span className="relative z-10 flex flex-col items-center justify-center gap-0.5">

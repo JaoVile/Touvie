@@ -125,30 +125,25 @@ export function FinanceSkeleton() {
 }
 
 /**
- * Fallback do Hero — mesmo esqueleto de cabeçalho de `loading.tsx` (eyebrow ·
- * título · subtítulo) coroando a régua de 3 stats em glass, na mesma altura.
+ * Fallback do Hero compacto — espelha o layout horizontal (nome à esquerda +
+ * faixa de 3 KPIs à direita no desktop) pra evitar layout shift.
  */
 export function HeroSkeleton() {
   return (
-    <header className="relative mb-16 flex animate-pulse flex-col items-center pb-10 pt-16 text-center">
-      <div
-        className="h-[3.25rem] w-64 max-w-[70%] rounded-lg sm:h-[4.75rem]"
-        style={{ background: "var(--color-card)" }}
-      />
-      <div className="mt-6 flex items-center gap-3">
-        <span className="h-px w-10" style={{ background: "var(--color-border)" }} />
-        <div className="h-4 w-52 rounded" style={{ background: "var(--color-border)" }} />
-        <span className="h-px w-10" style={{ background: "var(--color-border)" }} />
+    <header className="mb-5 flex animate-pulse flex-col gap-4 md:mb-6 md:flex-row md:items-end md:justify-between md:gap-6">
+      <div className="space-y-2">
+        <div className="h-3 w-48 rounded" style={{ background: "var(--color-border)" }} />
+        <div className="h-9 w-44 rounded-lg" style={{ background: "var(--color-card)" }} />
       </div>
-      <dl className="glass mt-10 flex w-full overflow-hidden">
+      <dl className="glass flex w-full overflow-hidden rounded-2xl md:w-auto md:min-w-[420px] md:shrink-0">
         {["a", "b", "c"].map((k, i) => (
           <div
             key={k}
-            className="flex-1 space-y-2 px-4 py-3.5 sm:px-6"
+            className="flex-1 space-y-2 px-3 py-2.5 sm:px-5 sm:py-3"
             style={i > 0 ? { borderLeft: "1px solid var(--color-border)" } : undefined}
           >
-            <div className="h-2.5 w-20 rounded" style={{ background: "var(--color-border)" }} />
-            <div className="h-5 w-16 rounded" style={{ background: "var(--color-card)" }} />
+            <div className="h-2.5 w-16 rounded" style={{ background: "var(--color-border)" }} />
+            <div className="h-5 w-14 rounded" style={{ background: "var(--color-card)" }} />
           </div>
         ))}
       </dl>

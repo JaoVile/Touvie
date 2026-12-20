@@ -1,6 +1,5 @@
 import { Col, Grid } from "@/components/grid/Grid";
 import { Suspense } from "react";
-import { Ticker } from "./_dashboard/Ticker";
 import {
   FinanceSection,
   GoalsSection,
@@ -19,12 +18,11 @@ import {
 export const dynamic = "force-dynamic";
 
 /**
- * Dashboard com streaming por seção: a casca (Ticker + grade) é estática e
- * aparece na hora; cada bloco entra num <Suspense> próprio, então os cards
- * rápidos (Metas/Tarefas) pintam sem esperar as consultas lentas (rotina +
- * 90 dias de completions). O Hero agrega hábitos/consistência/saldo, então
- * espera rotina + completions + transações — mas parte dos MESMOS agregados
- * cacheados das seções (ver `_dashboard/data.ts`), sem duplicar query nem cálculo.
+ * Dashboard com streaming por seção: cada bloco entra num <Suspense> próprio,
+ * então os cards rápidos (Metas/Tarefas) pintam sem esperar as consultas lentas
+ * (rotina + 90 dias de completions). O Hero agrega hábitos/consistência/saldo,
+ * mas parte dos MESMOS agregados cacheados das seções (ver `_dashboard/data.ts`),
+ * sem duplicar query nem cálculo.
  */
 export default function DashboardPage() {
   return (
@@ -32,11 +30,10 @@ export default function DashboardPage() {
       <Suspense fallback={<HeroSkeleton />}>
         <HeroSection />
       </Suspense>
-      <Ticker />
       <Grid>
         <Suspense
           fallback={
-            <Col span={7} spanSm={6}>
+            <Col span={6} spanSm={3}>
               <RoutineSkeleton />
             </Col>
           }
@@ -45,7 +42,7 @@ export default function DashboardPage() {
         </Suspense>
         <Suspense
           fallback={
-            <Col span={5} spanSm={3}>
+            <Col span={6} spanSm={3}>
               <GoalsSkeleton />
             </Col>
           }
@@ -54,7 +51,7 @@ export default function DashboardPage() {
         </Suspense>
         <Suspense
           fallback={
-            <Col span={5} spanSm={3}>
+            <Col span={6} spanSm={3}>
               <TasksSkeleton />
             </Col>
           }
@@ -63,7 +60,7 @@ export default function DashboardPage() {
         </Suspense>
         <Suspense
           fallback={
-            <Col span={7} spanSm={6}>
+            <Col span={6} spanSm={3}>
               <FinanceSkeleton />
             </Col>
           }

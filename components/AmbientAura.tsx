@@ -1,39 +1,29 @@
 "use client";
 
 const PARTICLES = [
-  { left: "6%", size: 2, dur: "18s", delay: "-2s", drift: "18px", op: 0.48 },
-  { left: "14%", size: 1.5, dur: "24s", delay: "-9s", drift: "-14px", op: 0.36 },
-  { left: "22%", size: 2.5, dur: "21s", delay: "-5s", drift: "22px", op: 0.42 },
-  { left: "31%", size: 1.5, dur: "26s", delay: "-14s", drift: "-18px", op: 0.34 },
-  { left: "39%", size: 2, dur: "19s", delay: "-7s", drift: "12px", op: 0.46 },
-  { left: "47%", size: 1.5, dur: "25s", delay: "-12s", drift: "-16px", op: 0.34 },
-  { left: "55%", size: 2.5, dur: "22s", delay: "-3s", drift: "20px", op: 0.4 },
-  { left: "63%", size: 1.5, dur: "27s", delay: "-16s", drift: "-20px", op: 0.32 },
-  { left: "70%", size: 2, dur: "20s", delay: "-8s", drift: "16px", op: 0.46 },
-  { left: "78%", size: 1.5, dur: "23s", delay: "-11s", drift: "-12px", op: 0.36 },
-  { left: "84%", size: 2.5, dur: "19s", delay: "-4s", drift: "14px", op: 0.42 },
-  { left: "92%", size: 1.5, dur: "28s", delay: "-15s", drift: "-18px", op: 0.34 },
-  { left: "27%", size: 2, dur: "30s", delay: "-19s", drift: "10px", op: 0.32 },
-  { left: "74%", size: 2, dur: "29s", delay: "-18s", drift: "-10px", op: 0.32 },
+  { left: "14%", size: 1.5, dur: "28s", delay: "-4s", drift: "10px", op: 0.18 },
+  { left: "32%", size: 1.5, dur: "32s", delay: "-13s", drift: "-10px", op: 0.15 },
+  { left: "51%", size: 1.5, dur: "34s", delay: "-9s", drift: "8px", op: 0.16 },
+  { left: "70%", size: 1.5, dur: "30s", delay: "-16s", drift: "-9px", op: 0.15 },
+  { left: "86%", size: 1.5, dur: "35s", delay: "-6s", drift: "8px", op: 0.14 },
 ] as const;
 
-// Estrelas de 4 pontas determinísticas (zero Math.random() → sem hydration mismatch)
+// Estrelas discretas determinísticas (zero Math.random() → sem hydration mismatch)
 const TWINKLE_STARS = [
-  { id: "s1", left: "8%", top: "14%", size: 18, color: "#f9e39a", dur: "4.6s", delay: "-0.8s" },
-  { id: "s2", left: "21%", top: "31%", size: 11, color: "#e4efff", dur: "5.8s", delay: "-2.1s" },
-  { id: "s3", left: "34%", top: "11%", size: 14, color: "#f6d776", dur: "6.4s", delay: "-3.4s" },
-  { id: "s4", left: "64%", top: "16%", size: 16, color: "#e8f1ff", dur: "5.1s", delay: "-1.5s" },
-  { id: "s5", left: "83%", top: "12%", size: 20, color: "#fae6a4", dur: "4.8s", delay: "-2.7s" },
-  { id: "s6", left: "91%", top: "38%", size: 12, color: "#dceaff", dur: "6.2s", delay: "-0.4s" },
-  { id: "s7", left: "13%", top: "72%", size: 15, color: "#f5d46c", dur: "5.5s", delay: "-3.9s" },
-  { id: "s8", left: "52%", top: "68%", size: 13, color: "#e4efff", dur: "6.8s", delay: "-1.9s" },
-  { id: "s9", left: "86%", top: "76%", size: 17, color: "#f8df8c", dur: "5.3s", delay: "-2.4s" },
+  { id: "s1", left: "11%", top: "16%", size: 13, color: "#f0e4b0", dur: "6.4s", delay: "-1.2s" },
+  { id: "s2", left: "36%", top: "10%", size: 10, color: "#fff6d6", dur: "7.2s", delay: "-3.1s" },
+  { id: "s3", left: "66%", top: "15%", size: 12, color: "#8fc0e6", dur: "6.8s", delay: "-2.0s" },
+  { id: "s4", left: "84%", top: "13%", size: 14, color: "#fff6d6", dur: "6.2s", delay: "-4.1s" },
+  { id: "s5", left: "92%", top: "46%", size: 10, color: "#8fc0e6", dur: "7.8s", delay: "-0.7s" },
+  { id: "s6", left: "18%", top: "78%", size: 11, color: "#e2d08f", dur: "7.0s", delay: "-3.6s" },
+  { id: "s7", left: "83%", top: "82%", size: 12, color: "#f0e4b0", dur: "6.6s", delay: "-2.5s" },
 ] as const;
 
 /**
- * Opção 2: Nebulosa + Órbitas Douradas + Estrelas de 4 pontas cintilando +
- * grão fino anti-banding. Contraste rico atrás do vidro para o Liquid Glass
- * refratar luz e geometria nítida vs. desfoque (GPU-only).
+ * Fundo Noite Estrelada (Royal Liquid Glass): base aveludada (#0c1730 → #13264c)
+ * com halos em cobalto real (#1e4380, #2c60ad), névoa celeste (#5a96d6, #8fc0e6)
+ * e toque quente lunar creme-manteiga (#f0e4b0 / #e2d08f / #fff6d6), órbitas
+ * finíssimas e poucas estrelas/partículas discretas (GPU-only).
  */
 export function AmbientAura() {
   return (
@@ -41,16 +31,16 @@ export function AmbientAura() {
       aria-hidden="true"
       className="ambient-aura ambient-aura--nebula pointer-events-none fixed inset-0 -z-10 overflow-hidden"
     >
-      {/* Céu cósmico base profundo */}
+      {/* Céu pictórico base profundo */}
       <div className="ambient-aura__sky absolute inset-0" />
 
-      {/* 4 nuvens orgânicas de nebulosa (safira elétrico, violeta celestial, âmbar/champanhe, ciano) */}
+      {/* 4 halos pictóricos: cobalto real, onda celeste, luz lunar creme e névoa fria */}
       <div className="ambient-nebula__cloud ambient-nebula__cloud--sapphire" />
       <div className="ambient-nebula__cloud ambient-nebula__cloud--violet" />
       <div className="ambient-nebula__cloud ambient-nebula__cloud--amber" />
       <div className="ambient-nebula__cloud ambient-nebula__cloud--cyan" />
 
-      {/* Órbitas e arcos elípticos dourados ultra-finos e nítidos (rotação GPU-only) */}
+      {/* Órbitas e arcos elípticos creme-lunar ultra-finos e nítidos (rotação GPU-only) */}
       <div className="ambient-orbits absolute inset-0">
         <div className="ambient-orbit-spin ambient-orbit-spin--a">
           <svg
@@ -63,11 +53,11 @@ export function AmbientAura() {
           >
             <defs>
               <linearGradient id="orbit-gold-a" x1="0%" y1="0%" x2="100%" y2="100%">
-                <stop offset="0%" stopColor="#f8df8a" stopOpacity="0.06" />
-                <stop offset="28%" stopColor="#ffeab0" stopOpacity="0.38" />
-                <stop offset="56%" stopColor="#9ec2ff" stopOpacity="0.16" />
-                <stop offset="82%" stopColor="#f4cb5c" stopOpacity="0.34" />
-                <stop offset="100%" stopColor="#f8df8a" stopOpacity="0.05" />
+                <stop offset="0%" stopColor="#f0e4b0" stopOpacity="0.05" />
+                <stop offset="28%" stopColor="#fff6d6" stopOpacity="0.32" />
+                <stop offset="56%" stopColor="#8fc0e6" stopOpacity="0.2" />
+                <stop offset="82%" stopColor="#e2d08f" stopOpacity="0.28" />
+                <stop offset="100%" stopColor="#f0e4b0" stopOpacity="0.05" />
               </linearGradient>
             </defs>
             <g transform="rotate(-17 720 450)">
@@ -77,10 +67,10 @@ export function AmbientAura() {
                 rx="670"
                 ry="282"
                 stroke="url(#orbit-gold-a)"
-                strokeWidth="1"
+                strokeWidth="0.75"
               />
-              <circle cx="132" cy="336" r="2.6" fill="#fff2c4" opacity="0.72" />
-              <circle cx="1296" cy="566" r="2.2" fill="#f7dc84" opacity="0.62" />
+              <circle cx="132" cy="336" r="2" fill="#fff6d6" opacity="0.68" />
+              <circle cx="1296" cy="566" r="1.7" fill="#f0e4b0" opacity="0.56" />
             </g>
           </svg>
         </div>
@@ -96,11 +86,11 @@ export function AmbientAura() {
           >
             <defs>
               <linearGradient id="orbit-gold-b" x1="100%" y1="0%" x2="0%" y2="100%">
-                <stop offset="0%" stopColor="#fff0be" stopOpacity="0.08" />
-                <stop offset="24%" stopColor="#f7d66f" stopOpacity="0.36" />
-                <stop offset="52%" stopColor="#b99bff" stopOpacity="0.22" />
-                <stop offset="78%" stopColor="#ffe8a6" stopOpacity="0.3" />
-                <stop offset="100%" stopColor="#f7d66f" stopOpacity="0.05" />
+                <stop offset="0%" stopColor="#f0e4b0" stopOpacity="0.06" />
+                <stop offset="24%" stopColor="#e2d08f" stopOpacity="0.26" />
+                <stop offset="52%" stopColor="#5a96d6" stopOpacity="0.22" />
+                <stop offset="78%" stopColor="#fff6d6" stopOpacity="0.24" />
+                <stop offset="100%" stopColor="#8fc0e6" stopOpacity="0.05" />
               </linearGradient>
             </defs>
             <g transform="rotate(21 720 450)">
@@ -110,10 +100,10 @@ export function AmbientAura() {
                 rx="520"
                 ry="216"
                 stroke="url(#orbit-gold-b)"
-                strokeWidth="0.9"
+                strokeWidth="0.65"
                 strokeDasharray="160 32 420 26 260 36"
               />
-              <circle cx="720" cy="234" r="3" fill="#fff6d8" opacity="0.78" />
+              <circle cx="720" cy="234" r="2.2" fill="#fff6d6" opacity="0.7" />
             </g>
           </svg>
         </div>
@@ -129,10 +119,10 @@ export function AmbientAura() {
           >
             <defs>
               <linearGradient id="orbit-gold-c" x1="0%" y1="80%" x2="100%" y2="20%">
-                <stop offset="0%" stopColor="#f6d56e" stopOpacity="0.34" />
-                <stop offset="45%" stopColor="#ffffff" stopOpacity="0.12" />
-                <stop offset="85%" stopColor="#7dc8ff" stopOpacity="0.28" />
-                <stop offset="100%" stopColor="#f6d56e" stopOpacity="0.06" />
+                <stop offset="0%" stopColor="#f0e4b0" stopOpacity="0.24" />
+                <stop offset="45%" stopColor="#fff6d6" stopOpacity="0.1" />
+                <stop offset="85%" stopColor="#8fc0e6" stopOpacity="0.24" />
+                <stop offset="100%" stopColor="#5a96d6" stopOpacity="0.05" />
               </linearGradient>
             </defs>
             <g transform="rotate(-7 720 450)">
@@ -142,9 +132,9 @@ export function AmbientAura() {
                 rx="355"
                 ry="148"
                 stroke="url(#orbit-gold-c)"
-                strokeWidth="0.8"
+                strokeWidth="0.6"
               />
-              <circle cx="385" cy="400" r="1.9" fill="#f7dc84" opacity="0.7" />
+              <circle cx="385" cy="400" r="1.5" fill="#8fc0e6" opacity="0.62" />
             </g>
           </svg>
         </div>
@@ -166,7 +156,7 @@ export function AmbientAura() {
               height: `${star.size}px`,
               animationDuration: star.dur,
               animationDelay: star.delay,
-              filter: `drop-shadow(0 0 6px ${star.color})`,
+              filter: `drop-shadow(0 0 4px ${star.color})`,
             }}
           >
             <path
@@ -180,7 +170,7 @@ export function AmbientAura() {
       {/* Grão fino anti-banding (tile SVG feTurbulence estático) */}
       <div className="ambient-aura__grain absolute inset-0" />
 
-      {/* 14 partículas estelares ultra-finas subindo */}
+      {/* 5 partículas sutis em champanhe/marfim subindo */}
       {PARTICLES.map((p) => (
         <span
           key={p.left}

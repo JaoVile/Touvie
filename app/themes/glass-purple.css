@@ -1,22 +1,27 @@
 [data-theme="glass-purple"] {
   color-scheme: dark; /* native controls (time/date pickers, scrollbars) follow the dark theme */
   accent-color: var(--color-accent); /* tint checkboxes / picker selection with the theme accent */
-  --color-bg: #0a0618;
-  --color-bg-elevated: #140a2e;
-  --color-fg: #f5f3ff;
-  --color-fg-muted: #c4b5fd;
-  --color-fg-subtle: #8b7bb8;
-  --color-accent: #a855f7;
-  --color-accent-2: #ec4899;
-  --color-border: rgb(255 255 255 / 0.1);
-  --color-card: rgb(255 255 255 / 0.05);
+  --color-bg: #080712;
+  --color-bg-elevated: #111022;
+  --color-fg: #f3eff7;
+  --color-fg-muted: #c2b8d4;
+  --color-fg-subtle: #8c82a1;
+  --color-accent: #b79ce6;
+  --color-accent-2: #d4a6c2;
+  --color-border: rgb(255 255 255 / 0.14);
+  --color-card: rgb(255 255 255 / 0.04);
 
-  --gradient-brand: linear-gradient(135deg, #a855f7 0%, #ec4899 100%);
-  --gradient-bg: radial-gradient(ellipse at top, #2e1065 0%, #0a0618 55%);
+  --gradient-brand: linear-gradient(135deg, #9d82cc 0%, #dccbe8 100%);
+  --gradient-bg: linear-gradient(160deg, #131129 0%, #0a0917 55%, #070611 100%);
 
-  --radius-card: 1.25rem;
-  --glass-blur: 20px;
-  --glass-bg: rgb(255 255 255 / 0.05);
-  --glass-border: rgb(255 255 255 / 0.1);
-  --glass-shadow: 0 8px 32px rgb(0 0 0 / 0.37);
+  --radius-card: 1.5rem;
+  --glass-blur: 24px;
+  --glass-bg: linear-gradient(
+    155deg,
+    rgb(255 255 255 / 0.085) 0%,
+    rgb(18 16 36 / 0.58) 42%,
+    rgb(9 8 20 / 0.72) 100%
+  );
+  --glass-border: rgb(255 255 255 / 0.14);
+  --glass-shadow: 0 20px 52px rgb(1 2 8 / 0.56), 0 2px 10px rgb(0 0 0 / 0.32);
 }

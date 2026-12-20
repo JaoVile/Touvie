@@ -7,7 +7,9 @@
 // Se o Plano parar de responder, confira `GET /openai/v1/models` ANTES de caçar bug.
 const GROQ_URL = "https://api.groq.com/openai/v1/chat/completions";
 const GROQ_TRANSCRIBE_URL = "https://api.groq.com/openai/v1/audio/transcriptions";
+const GEMINI_CHAT_URL = "https://generativelanguage.googleapis.com/v1beta/openai/chat/completions";
 export const GROQ_MODEL = "openai/gpt-oss-120b";
+const GEMINI_DEFAULT_MODEL = "gemini-flash-latest";
 const WHISPER_MODEL = "whisper-large-v3-turbo";
 
 export type GroqResponse = {
@@ -72,29 +74,61 @@ export async function groqTranscribe(file: Blob, filename: string): Promise<stri
   return (data.text ?? "").trim();
 }
 
-// Chat completion com retry + backoff. Além de 429/5xx, repete no `tool_use_failed`
-// (HTTP 400 que o modelo às vezes emite com tool-call malformado — transitório).
-// Outros 400/401 são permanentes e estouram na hora. Todo caller (planos, compact,
-// leitura/ask) herda essa resiliência.
-export async function groqChat(body: Record<string, unknown>): Promise<GroqResponse> {
-  const key = process.env.GROQ_API_KEY;
-  if (!key) throw new Error("GROQ_API_KEY não configurada");
+async function chatWithRetry(
+  url: string,
+  key: string,
+  label: string,
+  payload: Record<string, unknown>,
+): Promise<GroqResponse> {
   const init: RequestInit = {
     method: "POST",
     headers: { Authorization: `Bearer ${key}`, "Content-Type": "application/json" },
-    // `reasoning_effort: "low"` corta o raciocínio longo do gpt-oss (que vem num campo
-    // `reasoning` separado e só gasta tempo/token aqui). Caller pode sobrescrever.
-    body: JSON.stringify({ model: GROQ_MODEL, reasoning_effort: "low", ...body }),
+    body: JSON.stringify(payload),
   };
   let lastErr = "";
   for (let attempt = 0; attempt < MAX_ATTEMPTS; attempt++) {
-    const res = await fetch(GROQ_URL, init);
+    const res = await fetch(url, init);
     if (res.ok) return (await res.json()) as GroqResponse;
     const detail = await res.text().catch(() => "");
-    lastErr = `Groq ${res.status}: ${detail.slice(0, 200)}`;
+    lastErr = `${label} ${res.status}: ${detail.slice(0, 200)}`;
     const retriable = res.status === 429 || res.status >= 500 || detail.includes("tool_use_failed");
     if (!retriable) throw new Error(lastErr);
     if (attempt < MAX_ATTEMPTS - 1) await sleep(backoffMs(res, attempt));
   }
   throw new Error(`${lastErr} (sem sucesso após ${MAX_ATTEMPTS} tentativas)`);
+}
+
+/** Chat completion no endpoint OpenAI-compatível do Gemini (com retry/backoff). */
+export async function geminiChat(body: Record<string, unknown>): Promise<GroqResponse> {
+  const key = process.env.GEMINI_API_KEY;
+  if (!key) throw new Error("GEMINI_API_KEY não configurada");
+  // Remove campos exclusivos de Groq/Z.ai antes de chamar o endpoint /openai/ do Gemini.
+  const {
+    reasoning_effort: _ignoredReasoningEffort,
+    thinking: _ignoredThinking,
+    model: _ignoredModel,
+    ...rest
+  } = body;
+  const payload = { ...rest, model: process.env.GEMINI_MODEL || GEMINI_DEFAULT_MODEL };
+  return chatWithRetry(GEMINI_CHAT_URL, key, "Gemini", payload);
+}
+
+// Chat completion com retry + backoff. Usa Groq quando GROQ_API_KEY está ativa
+// (e AI_PROVIDER !== "gemini"); senão cai pro endpoint OpenAI-compatível do Gemini
+// via GEMINI_API_KEY. Além de 429/5xx, repete no `tool_use_failed` (HTTP 400
+// transitório que o modelo às vezes emite com tool-call malformado). Outros
+// 400/401 são permanentes e estouram na hora. Todo caller (planos, compact,
+// leitura/ask) herda essa resiliência.
+export async function groqChat(body: Record<string, unknown>): Promise<GroqResponse> {
+  const groqKey = process.env.GROQ_API_KEY;
+  if (groqKey && process.env.AI_PROVIDER !== "gemini") {
+    // `reasoning_effort: "low"` corta o raciocínio longo do gpt-oss (que vem num campo
+    // `reasoning` separado e só gasta tempo/token aqui). Caller pode sobrescrever.
+    const payload = { model: GROQ_MODEL, reasoning_effort: "low", ...body };
+    return chatWithRetry(GROQ_URL, groqKey, "Groq", payload);
+  }
+  if (process.env.GEMINI_API_KEY) {
+    return geminiChat(body);
+  }
+  throw new Error("Nenhuma chave de IA configurada (defina GROQ_API_KEY ou GEMINI_API_KEY)");
 }

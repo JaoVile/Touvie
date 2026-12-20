@@ -12,7 +12,7 @@ export type Task = {
 
 export function TasksCard({ tasks }: { tasks: Task[] }) {
   return (
-    <FoldCard variant="spine" index={3}>
+    <FoldCard variant={tasks.length > 0 ? "spine" : undefined} index={3}>
       <CardHead icon={ListChecks} title="Próximas tarefas" tone="cyan" />
       {tasks.length === 0 ? (
         <EmptyState href="/metas" label="Criar tarefa">

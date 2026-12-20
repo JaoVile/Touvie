@@ -2,7 +2,15 @@
 
 import { VieOrb } from "@/components/VieOrb";
 import { LuminousType } from "@/components/motion";
-import { Dumbbell, MessageSquarePlus, MessagesSquare, Pencil, Trash2, X } from "lucide-react";
+import {
+  Dumbbell,
+  MessageSquare,
+  MessageSquarePlus,
+  MessagesSquare,
+  Pencil,
+  Trash2,
+  X,
+} from "lucide-react";
 import { useTranslations } from "next-intl";
 import Link from "next/link";
 import { useState, useTransition } from "react";
@@ -119,16 +127,26 @@ export function ToubeSessions({
         <MessageSquarePlus className="size-3.5" />
         {t("newChat")}
       </button>
-      <ul className="flex min-h-0 flex-1 flex-col gap-1 overflow-y-auto overscroll-contain pr-0.5">
+      <ul
+        className="flex min-h-0 flex-1 flex-col gap-1.5 overflow-y-auto overscroll-contain border-t pt-3 pr-0.5"
+        style={{ borderColor: "rgb(255 255 255 / 0.08)" }}
+      >
         {sessions.map((s) => {
           const isActive = s.id === active;
           return (
             <li
               key={s.id}
-              className={`vie-session-item group flex items-center gap-1 rounded-xl px-2.5 py-2 text-sm ${
+              className={`vie-session-item group flex items-center gap-1.5 rounded-xl px-2.5 py-2 text-sm ${
                 isActive ? "vie-session-item--active" : ""
               }`}
             >
+              <MessageSquare
+                aria-hidden="true"
+                className="size-3.5 shrink-0"
+                style={{
+                  color: isActive ? "#f0e4b0" : "rgb(245 242 234 / 0.45)",
+                }}
+              />
               <button
                 type="button"
                 onClick={() => switchTo(s.id)}
@@ -174,7 +192,7 @@ export function ToubeSessions({
   return (
     <section
       aria-label="Vie"
-      className="vie-shell mx-auto grid h-[calc(100dvh-5.75rem-env(safe-area-inset-top)-env(safe-area-inset-bottom))] min-h-[300px] w-full max-w-6xl overflow-hidden rounded-3xl md:h-[calc(100dvh-8.75rem)] md:min-h-[540px] md:grid-cols-[260px_1fr] md:rounded-[28px]"
+      className="vie-shell mx-auto grid h-[calc(100dvh-5.75rem-env(safe-area-inset-top)-env(safe-area-inset-bottom))] min-h-[300px] w-full max-w-6xl overflow-hidden rounded-3xl md:h-[calc(100dvh-3.5rem)] md:min-h-[540px] md:grid-cols-[200px_1fr] md:rounded-[28px] lg:h-[calc(100dvh-4.5rem)] lg:grid-cols-[240px_1fr]"
     >
       {/* Sidebar de conversas (desktop) */}
       <aside className="vie-sidebar hidden min-h-0 flex-col p-3.5 md:flex">
@@ -224,7 +242,7 @@ export function ToubeSessions({
               />
               <span
                 style={{
-                  color: vieTyping ? "#f7dc84" : "rgb(134 239 172 / 0.95)",
+                  color: vieTyping ? "#f0e4b0" : "rgb(154 212 186 / 0.95)",
                 }}
               >
                 {vieTyping ? t("typingShort") : t("online")}
@@ -248,7 +266,7 @@ export function ToubeSessions({
               href="/toube/planos"
               title={t("planosCardTitle")}
               aria-label={t("planosCardTitle")}
-              className="chip-liquid-glass focus-gold flex size-10 items-center justify-center gap-1.5 rounded-full border text-xs font-semibold text-[#f7dc84] sm:h-auto sm:w-auto sm:px-3 sm:py-2"
+              className="chip-liquid-glass focus-gold flex size-10 items-center justify-center gap-1.5 rounded-full border text-xs font-semibold text-[#f0e4b0] sm:h-auto sm:w-auto sm:px-3 sm:py-2"
             >
               <Dumbbell className="size-3.5" />
               <span className="hidden sm:inline">{t("plans")}</span>

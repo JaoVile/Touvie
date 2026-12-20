@@ -123,7 +123,7 @@ export function FloatingToube() {
           onClick={openPanel}
           title={t("openPanel")}
           aria-label={t("openPanel")}
-          className="toube-orb focus-gold fixed right-[max(0.875rem,env(safe-area-inset-right))] bottom-[calc(4.65rem+env(safe-area-inset-bottom))] z-40 flex size-11 items-center justify-center overflow-hidden rounded-full sm:right-5 sm:bottom-5 sm:size-13"
+          className="toube-orb focus-gold fixed right-[max(0.875rem,env(safe-area-inset-right))] bottom-[calc(4.65rem+env(safe-area-inset-bottom))] z-40 flex size-11 items-center justify-center overflow-hidden rounded-full md:hidden"
         >
           <span aria-hidden="true" className="toube-orb__layer toube-orb__layer--a" />
           <span aria-hidden="true" className="toube-orb__layer toube-orb__layer--b" />
@@ -151,7 +151,7 @@ export function FloatingToube() {
                 />
                 <span
                   style={{
-                    color: vieTyping ? "#f7dc84" : "rgb(134 239 172 / 0.95)",
+                    color: vieTyping ? "#f0e4b0" : "rgb(154 212 186 / 0.95)",
                   }}
                 >
                   {vieTyping ? t("typingShort") : t("online")}

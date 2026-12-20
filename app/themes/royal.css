@@ -1,36 +1,40 @@
-/* Royal — deep navy & gold piloto. Scoped to the dashboard via a
-   `data-theme="royal"` wrapper; NOT registered in lib/themes.ts yet.
-   Anchors (tune these first, derivatives follow):
-     navy-deep:      #08112E  the floor — deep marine "divino"
-     navy-elevated:  #161F4A  one step up, used in the bg gradient & flap
-     gold-text:      #F2E6C2  cream-gold body text on dark
-     gold-bright:    #E0B83E  the accent gold
-     sapphire:       #3E5BB0  secondary accent — a brighter royal blue */
+/* Royal — Noite Estrelada: velvety midnight cobalt, translucent liquid glass & lunar cream.
+   Anchors:
+     night-deep:     #0C1730  velvety deep shadow base
+     night-upper:    #13264C  upper atmosphere
+     cobalt-royal:   #1E4380  pictorial sky base
+     celeste-mist:   #8FC0E6  cool lunar glass refraction
+     ivory-text:     #F5F2EA  crisp high-contrast body text
+     lunar-cream:    #F0E4B0  butter-cream starlight accent
+     lunar-champ:    #E2D08F  secondary lunar champagne */
 [data-theme="royal"] {
   color-scheme: dark; /* native controls (time/date pickers, scrollbars) follow the dark theme */
   accent-color: var(--color-accent); /* tint checkboxes / picker selection with the theme accent */
-  --color-bg: #08112e;
-  --color-bg-elevated: #161f4a;
-  --color-fg: #f2e6c2;
-  --color-fg-muted: #d4bc78;
-  --color-fg-subtle: #7c7050;
-  --color-accent: #e0b83e;
-  --color-accent-2: #3e5bb0;
-  --color-border: rgb(224 184 62 / 0.18);
-  --color-card: rgb(242 230 194 / 0.04);
+  --color-bg: #0c1730;
+  --color-bg-elevated: #13264c;
+  --color-fg: #f5f2ea;
+  --color-fg-muted: #c2d1e4;
+  --color-fg-subtle: #8fa6c5;
+  --color-accent: #f0e4b0;
+  --color-accent-2: #e2d08f;
+  --color-border: rgb(143 192 230 / 0.2);
+  --color-card: rgb(143 192 230 / 0.05);
 
-  /* Status hues retuned for navy+gold — the generic neon green/red
-     clashed. A refined jade and a warm clay-red, both readable on
-     the deep navy floor. */
-  --color-success: #6fb58e;
-  --color-danger: #d6705f;
+  /* Refined status hues harmonized with starry cobalt + lunar cream. */
+  --color-success: #82c4a8;
+  --color-danger: #de8a82;
 
-  --gradient-brand: linear-gradient(135deg, #c9a227 0%, #f5dd8e 100%);
-  --gradient-bg: radial-gradient(ellipse 95% 65% at 50% -10%, #1c2e6f 0%, #0a1438 45%, #050a1d 100%);
+  --gradient-brand: linear-gradient(135deg, #e2d08f 0%, #fff6d6 100%);
+  --gradient-bg: linear-gradient(160deg, #13264c 0%, #0f1f40 50%, #0c1730 100%);
 
   --radius-card: 1.75rem;
   --glass-blur: 24px;
-  --glass-bg: rgb(255 255 255 / 0.055);
-  --glass-border: rgb(255 255 255 / 0.2);
-  --glass-shadow: 0 18px 48px rgb(2 6 22 / 0.48), 0 2px 10px rgb(0 0 0 / 0.26);
+  --glass-bg: linear-gradient(
+    155deg,
+    rgb(143 192 230 / 0.13) 0%,
+    rgb(10 22 48 / 0.56) 42%,
+    rgb(7 15 36 / 0.72) 100%
+  );
+  --glass-border: rgb(206 228 248 / 0.18);
+  --glass-shadow: 0 20px 52px rgb(4 10 26 / 0.52), 0 2px 10px rgb(0 0 0 / 0.28);
 }

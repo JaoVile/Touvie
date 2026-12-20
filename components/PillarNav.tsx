@@ -47,14 +47,14 @@ export function PillarNav() {
                 disabledMotion ? (
                   <span
                     aria-hidden="true"
-                    className="btn-liquid-primary pointer-events-none absolute inset-0 rounded-full"
+                    className="nav-pill-active pointer-events-none absolute inset-0 rounded-full"
                   />
                 ) : (
                   <motion.span
                     layoutId={`pillar-tab-${pillar.id}`}
                     transition={MOTION_TAB_SPRING}
                     aria-hidden="true"
-                    className="btn-liquid-primary pointer-events-none absolute inset-0 rounded-full"
+                    className="nav-pill-active pointer-events-none absolute inset-0 rounded-full"
                   />
                 )
               ) : null}

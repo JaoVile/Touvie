@@ -38,32 +38,32 @@ export async function HeroSection() {
 
   const stats: { label: string; node: ReactNode; color: string; glow?: string }[] = [
     {
-      label: "Hábitos hoje",
+      label: "Hábitos",
       node:
         totalHabits > 0 ? (
           <AnimatedCounter to={doneCount} suffix={`/${totalHabits}`} delay={100} />
         ) : (
           "—"
         ),
-      color: "#fffdf7",
-      glow: "0 0 18px rgb(245 220 140 / 0.32)",
+      color: "#f5f2ea",
+      glow: "0 0 14px rgb(143 192 230 / 0.24)",
     },
     {
       label: "Consistência",
       node: <AnimatedCounter to={consistencyScore} suffix="%" delay={240} />,
-      color: consistencyScore >= 70 ? "#86efac" : consistencyScore >= 40 ? "#f7dc84" : "#fecdd3",
+      color: consistencyScore >= 70 ? "#9ad4ba" : consistencyScore >= 40 ? "#f0e4b0" : "#e5a098",
       glow:
         consistencyScore >= 70
-          ? "0 0 18px rgb(110 231 183 / 0.35)"
+          ? "0 0 14px rgb(130 196 168 / 0.22)"
           : consistencyScore >= 40
-            ? "0 0 18px rgb(240 202 88 / 0.32)"
-            : "0 0 18px rgb(251 113 133 / 0.32)",
+            ? "0 0 14px rgb(240 228 176 / 0.24)"
+            : "0 0 14px rgb(222 138 130 / 0.22)",
     },
     {
-      label: "Saldo do mês",
+      label: "Saldo",
       node: <AnimatedCounter to={monthNet} currency delay={380} />,
-      color: monthNet >= 0 ? "#86efac" : "#fecdd3",
-      glow: monthNet >= 0 ? "0 0 18px rgb(110 231 183 / 0.32)" : "0 0 18px rgb(251 113 133 / 0.32)",
+      color: monthNet >= 0 ? "#9ad4ba" : "#e5a098",
+      glow: monthNet >= 0 ? "0 0 14px rgb(130 196 168 / 0.22)" : "0 0 14px rgb(222 138 130 / 0.22)",
     },
   ];
 
@@ -73,7 +73,7 @@ export async function HeroSection() {
 export async function RoutineSection() {
   const stats = await getRoutineStats();
   return (
-    <Col span={7} spanSm={6}>
+    <Col span={6} spanSm={3}>
       <DashboardCardMotion delay={0}>
         <RoutineCard
           routine={stats.routine}
@@ -94,7 +94,7 @@ export async function RoutineSection() {
 export async function GoalsSection() {
   const goals = await getGoals();
   return (
-    <Col span={5} spanSm={3}>
+    <Col span={6} spanSm={3}>
       <DashboardCardMotion delay={0.07}>
         <GoalsCard goals={goals} />
       </DashboardCardMotion>
@@ -105,7 +105,7 @@ export async function GoalsSection() {
 export async function TasksSection() {
   const tasks = await getTasks();
   return (
-    <Col span={5} spanSm={3}>
+    <Col span={6} spanSm={3}>
       <DashboardCardMotion delay={0.14}>
         <TasksCard tasks={tasks} />
       </DashboardCardMotion>
@@ -116,7 +116,7 @@ export async function TasksSection() {
 export async function FinanceSection() {
   const finance = await getFinanceStats();
   return (
-    <Col span={7} spanSm={6}>
+    <Col span={6} spanSm={3}>
       <DashboardCardMotion delay={0.21}>
         <FinanceCard
           hasTransactions={finance.hasTransactions}

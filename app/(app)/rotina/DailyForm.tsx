@@ -32,22 +32,22 @@ export function DailyForm({ defaultValues, onDone }: Props) {
   return (
     <form action={submit} className="space-y-3 text-sm">
       {defaultValues?.id ? <input type="hidden" name="id" value={defaultValues.id} /> : null}
-      <div className="grid grid-cols-2 gap-2 sm:grid-cols-[110px_64px_1fr]">
+      <input
+        type="text"
+        name="title"
+        placeholder="Ex: Academia…"
+        required
+        maxLength={120}
+        defaultValue={defaultValues?.title ?? ""}
+        className={inputCls}
+        style={inputStyle}
+      />
+      <div className="grid grid-cols-[1fr_76px] gap-2">
         <TimePicker
           name="time_slot"
           defaultValue={defaultValues?.time_slot?.slice(0, 5) ?? "07:00"}
         />
         <EmojiPicker name="emoji" defaultValue={defaultValues?.emoji ?? ""} />
-        <input
-          type="text"
-          name="title"
-          placeholder="Ex: Academia…"
-          required
-          maxLength={120}
-          defaultValue={defaultValues?.title ?? ""}
-          className={`${inputCls} col-span-2 sm:col-span-1`}
-          style={inputStyle}
-        />
       </div>
       <textarea
         name="notes"
