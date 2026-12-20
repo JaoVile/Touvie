@@ -15,16 +15,18 @@ const CONFIG = {
 } as const;
 
 const SECTIONS: { prefix: string; label: string }[] = [
-  { prefix: "/rotina", label: "ROTINA" },
-  { prefix: "/metas", label: "METAS" },
-  { prefix: "/diario", label: "DIÁRIO" },
+  { prefix: "/rotina", label: "PLANO · ROTINA" },
+  { prefix: "/metas", label: "PLANO · METAS" },
   { prefix: "/financas", label: "FINANÇAS" },
-  { prefix: "/treino", label: "TREINO" },
-  { prefix: "/dieta", label: "DIETA" },
-  { prefix: "/notas", label: "NOTAS" },
+  { prefix: "/treino", label: "CORPO · TREINO" },
+  { prefix: "/dieta", label: "CORPO · DIETA" },
+  { prefix: "/notas", label: "CADERNO · NOTAS" },
+  { prefix: "/leitura", label: "CADERNO · LEITURA" },
+  { prefix: "/diario", label: "CADERNO · DIÁRIO" },
+  { prefix: "/toube", label: "TOUBE" },
   { prefix: "/busca", label: "BUSCA" },
-  { prefix: "/notificacoes", label: "NOTIFICAÇÕES" },
-  { prefix: "/config", label: "CONFIG" },
+  { prefix: "/notificacoes", label: "AJUSTES · NOTIF" },
+  { prefix: "/config", label: "AJUSTES · CONFIG" },
 ];
 
 function sectionFor(pathname: string): string {

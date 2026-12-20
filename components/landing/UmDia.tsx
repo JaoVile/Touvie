@@ -43,7 +43,7 @@ const MOMENTS: {
 
 export function UmDia() {
   return (
-    <section id="um-dia" className="mx-auto w-full max-w-6xl px-6 py-24 sm:py-28">
+    <section id="um-dia" className="mx-auto w-full max-w-6xl px-6 py-16 sm:py-20">
       <SectionHeading
         index="03"
         eyebrow="Um dia no Touvie"
@@ -55,11 +55,11 @@ export function UmDia() {
         lead="O sistema acompanha o seu dia — e te encontra na hora certa pelo Telegram, do primeiro café ao fechamento do mês."
       />
 
-      <div className="mt-16 grid items-start gap-12 sm:grid-cols-3 sm:gap-7">
+      <div className="mt-10 grid items-start gap-12 sm:grid-cols-3 sm:gap-7">
         {MOMENTS.map((m, i) => {
           const Ping = m.ping?.icon;
           return (
-            <Reveal key={m.time} delay={i * 140}>
+            <Reveal key={m.time} delay={i * 60}>
               <div className="flex items-baseline gap-3">
                 <span className="display text-h1" style={{ color: "var(--color-accent)" }}>
                   {m.time}

@@ -1,6 +1,7 @@
 import { FloatingToube } from "@/components/FloatingToube";
 import { InstallPrompt } from "@/components/InstallPrompt";
 import { Nav } from "@/components/Nav";
+import { PillarNav } from "@/components/PillarNav";
 import { ScrollProgress } from "@/components/ScrollProgress";
 import { SideLabel } from "@/components/SideLabel";
 import { SoundscapeLayer } from "@/components/SoundscapeLayer";
@@ -61,6 +62,7 @@ export default async function AppLayout({ children }: { children: ReactNode }) {
         className="mx-auto w-full max-w-7xl flex-1 px-4 pt-12 sm:px-6"
         style={{ paddingBottom: "calc(5.5rem + env(safe-area-inset-bottom))" }}
       >
+        <PillarNav />
         {children}
       </main>
       <FloatingToube />

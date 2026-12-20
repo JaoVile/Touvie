@@ -8,7 +8,7 @@ import Link from "next/link";
 export function Footer() {
   return (
     <footer className="border-t" style={{ borderColor: "var(--color-border)" }}>
-      <div className="mx-auto flex w-full max-w-6xl flex-col items-center justify-between gap-6 px-6 py-10 sm:flex-row">
+      <div className="mx-auto flex w-full max-w-6xl flex-col items-center justify-between gap-6 px-6 py-8 sm:flex-row sm:py-10">
         <div className="flex items-center gap-3">
           <TouvieLogo emblem size={46} alt="" />
           <div>
@@ -16,16 +16,20 @@ export function Footer() {
               Touvie
             </p>
             <p className="text-xs" style={{ color: "var(--color-fg-subtle)" }}>
-              Seu sistema. Sua vida. Todo dia.
+              Seu dia, no seu ritmo.
             </p>
           </div>
         </div>
 
-        <nav className="flex items-center gap-6 text-sm" style={{ color: "var(--color-fg-muted)" }}>
-          <Link href="/login" className="group/lnk">
+        <nav
+          aria-label="Rodapé"
+          className="flex items-center gap-6 text-sm"
+          style={{ color: "var(--color-fg-muted)" }}
+        >
+          <Link href="/login" className="group/lnk inline-flex min-h-[24px] items-center py-1">
             <span className="link-underline">Entrar</span>
           </Link>
-          <a href="#top" className="group/lnk">
+          <a href="#top" className="group/lnk inline-flex min-h-[24px] items-center py-1">
             <span className="link-underline">Topo</span>
           </a>
         </nav>

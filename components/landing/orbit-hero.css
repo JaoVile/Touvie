@@ -1,0 +1,1057 @@
+/* Orbit Cards Hero — adaptado ao tema Royal Navy + Gold do Touvie.
+ * Desktop (>= 900px): palco 1440x920 escalado via --oh-s, preservando a órbita
+ * cilíndrica 3D em volta do TouvieEmblem.
+ * Mobile (< 900px): fluxo vertical nativo (texto e botões em tamanho real;
+ * só a órbita 3D escala via --oh-ring-s), legível no S25+.
+ *
+ * Nunca aplicar overflow:hidden em .oh-scene ou .oh-world (achata preserve-3d).
+ */
+
+.oh {
+  position: relative;
+  width: 100%;
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  min-height: 100svh;
+  --oh-s: 1;
+  --oh-ring-s: 0.56;
+  background: radial-gradient(
+      ellipse 70% 55% at 50% 62%,
+      color-mix(in srgb, var(--color-accent-2) 26%, transparent),
+      transparent 72%
+    ),
+    radial-gradient(
+      ellipse 52% 40% at 50% 58%,
+      color-mix(in srgb, var(--color-accent) 12%, transparent),
+      transparent 70%
+    ), transparent;
+}
+
+@supports (width: calc(1px * tan(atan2(100vw, 1440px)))) {
+  .oh {
+    --oh-s: min(tan(atan2(100vw, 1440px)), 1);
+    --oh-ring-s: min(max(tan(atan2(96vw, 700px)), 0.4), 0.64);
+  }
+}
+
+/* Wrapper que reserva exatamente a altura escalada do palco no desktop. */
+.oh-frame {
+  position: relative;
+  width: 100%;
+  max-width: 1440px;
+  display: flex;
+  justify-content: center;
+}
+
+.oh-stage {
+  position: relative;
+  width: 100%;
+  color: var(--color-fg);
+  -webkit-font-smoothing: antialiased;
+}
+
+/* ── Eyebrow ─────────────────────────────────────────────────────── */
+.oh-eyebrow {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.75rem;
+  font-family: var(--font-mono);
+  font-size: 0.68rem;
+  letter-spacing: 0.22em;
+  text-transform: uppercase;
+  color: var(--color-fg-muted);
+}
+
+.oh-eyebrow-line {
+  width: 28px;
+  height: 1px;
+  background: color-mix(in srgb, var(--color-accent) 55%, transparent);
+}
+
+/* ── Headline & Subtitle ─────────────────────────────────────────── */
+.oh-h1 {
+  margin: 0;
+  text-align: center;
+  font-family: var(--font-serif);
+  color: var(--color-fg);
+  font-weight: 400;
+}
+
+.oh-h1 .oh-l1 {
+  display: block;
+  font-weight: 400;
+  letter-spacing: -0.03em;
+  line-height: 0.94;
+}
+
+.oh-h1 .oh-l2 {
+  display: block;
+  font-style: italic;
+  font-weight: 400;
+  letter-spacing: -0.025em;
+  line-height: 0.98;
+}
+
+.oh-sub {
+  margin: 0;
+  text-align: center;
+  color: var(--color-fg-muted);
+  font-family: var(--font-sans);
+  letter-spacing: -0.01em;
+}
+
+.oh-motion-toggle:focus-visible {
+  outline: 2px solid var(--color-accent);
+  outline-offset: 3px;
+}
+
+/* ── Palco 3D: emblema central + anel de cartões curvos ──────────── */
+.oh-scene {
+  position: relative;
+  perspective: 1980px;
+  perspective-origin: 54% 58%;
+  pointer-events: none;
+}
+
+.oh-world {
+  position: absolute;
+  inset: 0;
+  transform-style: preserve-3d;
+}
+
+.oh-center-halo {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: 420px;
+  height: 420px;
+  transform: translate(-50%, -48%) translateZ(-120px);
+  border-radius: 9999px;
+  background: radial-gradient(
+    circle at 50% 48%,
+    color-mix(in srgb, var(--color-accent) 30%, transparent) 0%,
+    color-mix(in srgb, var(--color-accent-2) 28%, transparent) 38%,
+    transparent 72%
+  );
+  filter: blur(22px);
+  pointer-events: none;
+}
+
+.oh-emblem-wrap {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: 390px;
+  height: 390px;
+  transform: translate(-50%, -48%) translateZ(0);
+  display: grid;
+  place-items: center;
+}
+
+.oh-ringwrap {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: 0;
+  height: 0;
+  transform-style: preserve-3d;
+}
+
+.oh-orb {
+  position: absolute;
+  left: 0;
+  top: 0;
+  transform-style: preserve-3d;
+  transform: rotateX(15.7deg) rotateZ(-2.8deg);
+}
+
+.oh-spin,
+.oh-pnl {
+  position: absolute;
+  left: 0;
+  top: 0;
+  transform-style: preserve-3d;
+}
+
+.oh-path {
+  position: absolute;
+  border-radius: 9999px;
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--color-accent) 24%, transparent);
+  clip-path: inset(0 0 50% 0);
+}
+
+.oh-pnl {
+  --oh-z-dir: 0.4px;
+}
+
+.oh-pnl.oh-z-neg {
+  --oh-z-dir: -0.4px;
+}
+
+.oh-st {
+  position: absolute;
+  overflow: hidden;
+  transform: rotateY(var(--oh-ang))
+    translateZ(calc(var(--oh-z0) + var(--oh-zi) * var(--oh-z-dir, 0.4px)));
+  transition: opacity 0.45s ease;
+}
+
+.oh-pn {
+  position: absolute;
+  left: 0;
+  top: 0;
+  border-radius: 14px;
+  overflow: hidden;
+}
+
+/* Fundos 100% opacos nas fatias do cilindro: elimina listras verticais de
+ * dupla opacidade onde uma tira (.oh-st) sobrepõe a vizinha por ~1.2px. */
+.oh-pn.oh-glass {
+  background: linear-gradient(115deg, #192556, #111b44 48%, #243370);
+  box-shadow: inset 0 1px 0 color-mix(in srgb, var(--color-fg) 38%, transparent), inset 0 0 0 1px
+    color-mix(in srgb, var(--color-fg) 18%, transparent), inset 0 -16px 28px rgb(0 0 0 / 0.42);
+}
+
+.oh-pn.tile-sapphire {
+  background: radial-gradient(circle at 28% 30%, #4465bf, transparent 62%),
+    radial-gradient(circle at 78% 72%, rgb(224 184 62 / 0.3), transparent 58%),
+    linear-gradient(135deg, #0f1b45, #1b2d6d);
+  box-shadow: inset 0 1px 0 color-mix(in srgb, var(--color-fg) 30%, transparent), inset 0 0 0 1px
+    #324a96;
+}
+
+.oh-pn.tile-gold {
+  background: radial-gradient(circle at 72% 28%, rgb(224 184 62 / 0.62), transparent 60%),
+    radial-gradient(circle at 24% 80%, rgb(62 91 176 / 0.55), transparent 58%),
+    linear-gradient(135deg, #1e2144, #10173a);
+  box-shadow: inset 0 1px 0 color-mix(in srgb, var(--color-accent) 52%, transparent), inset 0 0 0
+    1px #4c4637;
+}
+
+.oh-pn.drk {
+  background: linear-gradient(90deg, #070d25, #121c44 60%, #2c3d7a);
+  box-shadow: inset 0 0 0 1px #1d2958;
+}
+
+.oh-pn .oh-ct {
+  position: absolute;
+  inset: 0;
+  transition: opacity 0.32s ease;
+}
+
+.oh-bk .oh-pn .oh-ct {
+  opacity: 0;
+}
+
+/* Esconde suavemente os cartões atrás do emblema para o monograma T respirar */
+.oh-bk .oh-st {
+  opacity: 0;
+  pointer-events: none;
+}
+
+.oh-bk .oh-pn,
+.oh-bk .oh-pn.oh-glass,
+.oh-bk .oh-pn.tile-sapphire,
+.oh-bk .oh-pn.tile-gold,
+.oh-bk .oh-pn.drk {
+  background: #0b1433 !important;
+  box-shadow: inset 0 0 0 1px rgb(157 176 209 / 0.08);
+}
+
+.oh-pn i {
+  position: absolute;
+  left: 19px;
+  top: 50%;
+  width: 28px;
+  height: 28px;
+  margin-top: -14px;
+  border-radius: 8px;
+  display: grid;
+  place-items: center;
+  color: #0b122b;
+  box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.6);
+}
+
+.oh-pn i svg {
+  width: 14px;
+  height: 14px;
+}
+
+.oh-pn b {
+  position: absolute;
+  left: 57px;
+  font-size: 18.5px;
+  font-weight: 500;
+  letter-spacing: -0.02em;
+  color: var(--color-fg);
+  line-height: 20px;
+  white-space: nowrap;
+}
+
+.oh-pn small {
+  position: absolute;
+  left: 57px;
+  font-size: 10.8px;
+  color: color-mix(in srgb, var(--color-fg-muted) 86%, transparent);
+  letter-spacing: 0.01em;
+  white-space: nowrap;
+}
+
+.oh-ic-jade {
+  background: linear-gradient(150deg, #b8f2d0, #59b389);
+}
+.oh-ic-gold {
+  background: linear-gradient(150deg, #fce8a2, #d4a32c);
+}
+.oh-ic-violet {
+  background: linear-gradient(150deg, #d7ccff, #8b74e8);
+}
+.oh-ic-sapphire {
+  background: linear-gradient(150deg, #b4ceff, #547fe0);
+}
+.oh-ic-rose {
+  background: linear-gradient(150deg, #ffd0dc, #df7293);
+}
+.oh-ic-teal {
+  background: linear-gradient(150deg, #aaf0e2, #3bb4a0);
+}
+.oh-ic-amber {
+  background: linear-gradient(150deg, #f3dc9a, #b88a2e);
+}
+
+/* ── Linhas conectoras SVG com pulso dourado ─────────────────────── */
+.oh-lines {
+  position: absolute;
+  left: 0;
+  top: 0;
+  width: 1440px;
+  height: 920px;
+  pointer-events: none;
+  overflow: visible;
+}
+
+.oh-lines path {
+  fill: none;
+  stroke: color-mix(in srgb, var(--color-fg) 18%, transparent);
+  stroke-width: 1.1;
+}
+
+.oh-lines .oh-pulse {
+  stroke: color-mix(in srgb, var(--color-accent) 90%, #fff 10%);
+  stroke-width: 1.6;
+  stroke-linecap: round;
+  stroke-dasharray: 28 600;
+  filter: drop-shadow(0 0 6px color-mix(in srgb, var(--color-accent) 70%, transparent));
+  animation: oh-pulse 5.5s cubic-bezier(0.45, 0, 0.3, 1) 2.2s infinite both;
+}
+
+.oh-lines .oh-pulse.r {
+  animation-delay: 4s;
+}
+
+/* ── Cartões flutuantes em vidro líquido ─────────────────────────── */
+.oh-card {
+  position: relative;
+  isolation: isolate;
+  height: 100%;
+  border-radius: 24px;
+  padding: 24px;
+}
+
+.oh-card::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+  border-radius: inherit;
+  background: linear-gradient(
+    145deg,
+    color-mix(in srgb, var(--color-bg-elevated) 62%, transparent),
+    color-mix(in srgb, var(--color-bg) 56%, transparent)
+  );
+  backdrop-filter: blur(16px) saturate(1.35);
+  -webkit-backdrop-filter: blur(16px) saturate(1.35);
+  box-shadow: inset 0 1px 0 color-mix(in srgb, var(--color-fg) 26%, transparent), inset 0 0 0 1px
+    color-mix(in srgb, var(--color-fg) 14%, transparent), 0 24px 44px -22px rgb(0 0 0 / 0.68);
+}
+
+.oh-device-pill {
+  width: 34px;
+  height: 34px;
+  border-radius: 9999px;
+  color: var(--color-accent);
+  background: color-mix(in srgb, var(--color-accent) 14%, transparent);
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--color-accent) 28%, transparent);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.oh-card .oh-card-title {
+  margin: 18px 0 0;
+  font-size: 16.5px;
+  line-height: 1.22;
+  font-weight: 500;
+  letter-spacing: -0.02em;
+  color: var(--color-fg);
+}
+
+.oh-card p {
+  margin: 8px 0 0;
+  font-size: 13px;
+  line-height: 1.38;
+  color: color-mix(in srgb, var(--color-fg-muted) 84%, transparent);
+}
+
+.oh-wave {
+  width: 34px;
+  height: 34px;
+  border-radius: 9999px;
+  background: color-mix(in srgb, var(--color-accent) 16%, transparent);
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--color-accent) 32%, transparent);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 2.5px;
+}
+
+.oh-wave b {
+  width: 2px;
+  border-radius: 2px;
+  background: var(--color-accent);
+  animation: oh-eq 1.2s ease-in-out infinite;
+}
+.oh-wave b:nth-child(1) {
+  height: 5px;
+  animation-delay: -0.2s;
+}
+.oh-wave b:nth-child(2) {
+  height: 11px;
+  animation-delay: -0.5s;
+}
+.oh-wave b:nth-child(3) {
+  height: 16px;
+  animation-delay: -0.1s;
+}
+.oh-wave b:nth-child(4) {
+  height: 11px;
+  animation-delay: -0.7s;
+}
+.oh-wave b:nth-child(5) {
+  height: 5px;
+  animation-delay: -0.35s;
+}
+
+.oh-stack {
+  display: inline-flex;
+  align-items: center;
+}
+
+.oh-stack i {
+  width: 30px;
+  height: 30px;
+  border-radius: 9999px;
+  display: grid;
+  place-items: center;
+  font-style: normal;
+  font-size: 11px;
+  font-weight: 600;
+  color: #0b122b;
+  margin-right: -8px;
+  box-shadow: 0 0 0 2px var(--color-bg-elevated);
+}
+
+.oh-stack i.oh-plus {
+  background: var(--color-fg);
+  color: var(--color-bg);
+  font-size: 15px;
+  font-weight: 400;
+  margin-right: 0;
+}
+
+/* ── Selo circular girando ───────────────────────────────────────── */
+.oh-badge {
+  width: 92px;
+  height: 92px;
+  position: relative;
+}
+
+.oh-badge .oh-badge-ring {
+  width: 92px;
+  height: 92px;
+  animation: oh-spin 22s linear infinite;
+}
+
+.oh-badge text {
+  font-family: var(--font-mono);
+  font-size: 8px;
+  font-weight: 500;
+  letter-spacing: 0.16em;
+  fill: var(--color-fg-muted);
+}
+
+.oh-badge .oh-star {
+  position: absolute;
+  left: 31.5px;
+  top: 31.5px;
+  width: 29px;
+  height: 29px;
+  color: var(--color-accent);
+  animation: oh-twinkle 4s ease-in-out 1.6s infinite;
+}
+
+/* ── Rodapés laterais do palco ───────────────────────────────────── */
+.oh-corner-line {
+  display: block;
+  width: 28px;
+  height: 2px;
+  border-radius: 1px;
+  background: color-mix(in srgb, var(--color-accent) 55%, transparent);
+}
+
+.oh-corner-text {
+  margin: 0;
+  font-size: 14.5px;
+  line-height: 1.32;
+  color: var(--color-fg-muted);
+  letter-spacing: -0.01em;
+}
+
+.oh-pillars-mini {
+  display: inline-flex;
+  align-items: center;
+}
+
+.oh-pillars-mini i {
+  width: 30px;
+  height: 30px;
+  border-radius: 9999px;
+  display: grid;
+  place-items: center;
+  font-style: normal;
+  font-family: var(--font-mono);
+  font-size: 10.5px;
+  font-weight: 500;
+  color: var(--color-fg);
+  background: color-mix(in srgb, var(--color-bg-elevated) 92%, transparent);
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--color-accent) 28%, transparent), 0 0 0 2.5px
+    var(--color-bg);
+  margin-right: -7px;
+}
+
+.oh-pillars-mini i.oh-plus {
+  background: var(--gradient-brand);
+  color: var(--color-bg);
+  font-size: 15px;
+  margin-right: 0;
+}
+
+.oh-br-star {
+  width: 22px;
+  height: 24px;
+  color: var(--color-accent);
+  animation: oh-twinkle 4s ease-in-out 2s infinite;
+}
+
+/* ── Controle discreto de pausa da órbita (WCAG 2.2.2) ──────────── */
+.oh-motion-toggle {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 28px;
+  padding: 0 11px;
+  border-radius: 9999px;
+  font-family: var(--font-mono);
+  font-size: 10px;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--color-fg-muted);
+  background: color-mix(in srgb, var(--color-bg-elevated) 72%, transparent);
+  border: 1px solid color-mix(in srgb, var(--color-fg) 22%, transparent);
+  cursor: pointer;
+  transition: color var(--dur-fast) var(--ease-fast), border-color var(--dur-fast) var(--ease-fast),
+    background-color var(--dur-fast) var(--ease-fast);
+}
+
+.oh-motion-toggle:hover:not(:disabled) {
+  color: var(--color-fg);
+  border-color: color-mix(in srgb, var(--color-accent) 55%, transparent);
+  background: color-mix(in srgb, var(--color-bg-elevated) 92%, transparent);
+}
+
+.oh-motion-toggle:disabled {
+  opacity: 0.65;
+  cursor: default;
+}
+
+/* ── Animações ───────────────────────────────────────────────────── */
+@keyframes oh-rise {
+  from {
+    opacity: 0;
+    translate: 0 18px;
+    filter: blur(10px);
+  }
+  to {
+    opacity: 1;
+    translate: 0 0;
+    filter: blur(0);
+  }
+}
+@keyframes oh-emblem-in {
+  from {
+    opacity: 0;
+    transform: translate(-50%, -40%) translateZ(0) scale(0.92);
+    filter: blur(10px);
+  }
+  to {
+    opacity: 1;
+    transform: translate(-50%, -48%) translateZ(0) scale(1);
+    filter: none;
+  }
+}
+@keyframes oh-popL {
+  from {
+    opacity: 0;
+    transform: rotate(-14deg) translate(-26px, 18px) scale(0.88);
+    filter: blur(6px);
+  }
+  to {
+    opacity: 1;
+    transform: rotate(-6deg);
+    filter: none;
+  }
+}
+@keyframes oh-popR {
+  from {
+    opacity: 0;
+    transform: rotate(16deg) translate(26px, 18px) scale(0.88);
+    filter: blur(6px);
+  }
+  to {
+    opacity: 1;
+    transform: rotate(7deg);
+    filter: none;
+  }
+}
+@keyframes oh-floatA {
+  0%,
+  100% {
+    translate: 0 0;
+    rotate: 0deg;
+  }
+  50% {
+    translate: 0 -8px;
+    rotate: -1deg;
+  }
+}
+@keyframes oh-floatB {
+  0%,
+  100% {
+    translate: 0 0;
+    rotate: 0deg;
+  }
+  50% {
+    translate: 0 -7px;
+    rotate: 1.2deg;
+  }
+}
+@keyframes oh-draw {
+  from {
+    stroke-dashoffset: var(--len);
+  }
+  to {
+    stroke-dashoffset: 0;
+  }
+}
+@keyframes oh-pulse {
+  0% {
+    stroke-dashoffset: 28;
+    opacity: 0;
+  }
+  10% {
+    opacity: 1;
+  }
+  55% {
+    opacity: 1;
+  }
+  72%,
+  100% {
+    stroke-dashoffset: -330;
+    opacity: 0;
+  }
+}
+@keyframes oh-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+@keyframes oh-twinkle {
+  0%,
+  100% {
+    transform: scale(1) rotate(0deg);
+  }
+  50% {
+    transform: scale(0.8) rotate(45deg);
+  }
+}
+@keyframes oh-eq {
+  0%,
+  100% {
+    transform: scaleY(1);
+  }
+  50% {
+    transform: scaleY(0.45);
+  }
+}
+@keyframes oh-pop {
+  from {
+    opacity: 0;
+    transform: scale(0.65);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+@keyframes oh-ringin {
+  from {
+    opacity: 0;
+    transform: translateY(48px) scale(0.76);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+.oh-anim-eyebrow {
+  animation: oh-rise 0.8s cubic-bezier(0.2, 0.8, 0.2, 1) 0.08s both;
+}
+.oh-h1 .oh-l1 {
+  animation: oh-rise 0.9s cubic-bezier(0.2, 0.8, 0.2, 1) 0.18s both;
+}
+.oh-h1 .oh-l2 {
+  animation: oh-rise 0.9s cubic-bezier(0.2, 0.8, 0.2, 1) 0.32s both;
+}
+.oh-sub {
+  animation: oh-rise 0.85s cubic-bezier(0.2, 0.8, 0.2, 1) 0.46s both;
+}
+.oh-emblem-wrap {
+  animation: oh-emblem-in 1.3s cubic-bezier(0.2, 0.8, 0.2, 1) 0.35s both;
+}
+.oh-ringwrap {
+  animation: oh-ringin 1.4s cubic-bezier(0.2, 0.8, 0.2, 1) 0.55s both;
+}
+.oh-lines .oh-base {
+  stroke-dasharray: var(--len);
+  animation: oh-draw 1.2s cubic-bezier(0.5, 0, 0.2, 1) 1.15s both;
+}
+.oh-badge {
+  animation: oh-pop 0.85s cubic-bezier(0.2, 1.3, 0.4, 1) 0.85s both;
+}
+.oh-corner {
+  animation: oh-rise 0.9s cubic-bezier(0.2, 0.8, 0.2, 1) 0.95s both;
+}
+
+/* ── DESKTOP (>= 900px): palco 1440x920 escalado ─────────────────── */
+@media (min-width: 900px) {
+  .oh-frame {
+    height: calc(920px * var(--oh-s, 1));
+  }
+
+  .oh-stage {
+    position: absolute;
+    left: 50%;
+    top: 0;
+    width: 1440px;
+    height: 920px;
+    transform: translateX(-50%) scale(var(--oh-s, 1));
+    transform-origin: top center;
+  }
+
+  .oh-eyebrow {
+    position: absolute;
+    left: 0;
+    right: 0;
+    top: 86px;
+  }
+
+  .oh-h1 {
+    position: absolute;
+    left: 0;
+    right: 0;
+    top: 118px;
+  }
+  .oh-h1 .oh-l1 {
+    font-size: 94px;
+  }
+  .oh-h1 .oh-l2 {
+    font-size: 94px;
+  }
+
+  .oh-sub {
+    position: absolute;
+    left: 0;
+    right: 0;
+    top: 316px;
+    font-size: 17px;
+    line-height: 1.4;
+  }
+
+  .oh-scene {
+    position: absolute;
+    left: 0;
+    top: 196px;
+    width: 1440px;
+    height: 760px;
+    perspective-origin: 54% 58%;
+    z-index: 2;
+  }
+
+  .oh-center-halo {
+    top: 56%;
+  }
+  .oh-emblem-wrap {
+    top: 56%;
+  }
+  .oh-ringwrap {
+    top: 56%;
+  }
+
+  .oh-lines {
+    z-index: 3;
+  }
+
+  .oh-cards-layer {
+    position: static;
+  }
+
+  .oh-card-pos-l {
+    position: absolute;
+    left: 108px;
+    top: 256px;
+    width: 212px;
+    z-index: 5;
+    transform: rotate(-6deg);
+    animation: oh-popL 1s cubic-bezier(0.2, 1.25, 0.35, 1) 0.85s both;
+  }
+  .oh-card-pos-l .oh-card {
+    animation: oh-floatA 6s ease-in-out 1.9s infinite;
+  }
+
+  .oh-card-pos-r {
+    position: absolute;
+    left: 1126px;
+    top: 356px;
+    width: 204px;
+    z-index: 5;
+    transform: rotate(7deg);
+    animation: oh-popR 1s cubic-bezier(0.2, 1.25, 0.35, 1) 1s both;
+  }
+  .oh-card-pos-r .oh-card {
+    animation: oh-floatB 6.8s ease-in-out 2.3s infinite;
+  }
+
+  .oh-badge {
+    position: absolute;
+    left: 1262px;
+    top: 148px;
+    z-index: 5;
+  }
+
+  .oh-corner-l {
+    position: absolute;
+    left: 84px;
+    top: 716px;
+    z-index: 5;
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+    align-items: flex-start;
+  }
+
+  .oh-corner-r {
+    position: absolute;
+    left: 1184px;
+    top: 748px;
+    z-index: 5;
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 10px;
+  }
+
+  .oh-corner-r-row {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+  }
+
+  .oh-motion-toggle {
+    position: absolute;
+    left: 50%;
+    bottom: 22px;
+    transform: translateX(-50%);
+    z-index: 6;
+  }
+}
+
+/* ── MOBILE (< 900px, S25+): leitura e toque nativos ─────────────── */
+@media (max-width: 899px) {
+  .oh-frame {
+    width: 100%;
+  }
+
+  .oh-stage {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    padding: 72px 20px 20px;
+  }
+
+  .oh-lines,
+  .oh-badge,
+  .oh-corner-l {
+    display: none;
+  }
+
+  .oh-eyebrow {
+    margin-bottom: 10px;
+  }
+
+  .oh-h1 .oh-l1 {
+    font-size: clamp(2.5rem, 11vw, 3.6rem);
+  }
+  .oh-h1 .oh-l2 {
+    font-size: clamp(2.5rem, 11vw, 3.6rem);
+  }
+
+  .oh-sub {
+    margin-top: 12px;
+    max-width: 38ch;
+    font-size: 0.94rem;
+    line-height: 1.42;
+  }
+
+  .oh-scene {
+    width: 100%;
+    height: clamp(250px, 64vw, 330px);
+    margin: 6px 0 4px;
+    perspective: 1400px;
+    perspective-origin: 50% 52%;
+  }
+
+  .oh-world {
+    transform: scale(var(--oh-ring-s, 0.56));
+    transform-origin: center center;
+  }
+
+  /* Oculta legendas <small> no anel mobile (ficariam ~6px) e centraliza o título. */
+  .oh-pn small {
+    display: none;
+  }
+
+  .oh-pn b {
+    top: 50% !important;
+    transform: translateY(-50%);
+    font-size: 20px;
+  }
+
+  .oh-cards-layer {
+    width: 100%;
+    max-width: 440px;
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 10px;
+    margin-top: 4px;
+  }
+
+  .oh-card {
+    padding: 13px 14px;
+    border-radius: 18px;
+    height: 100%;
+  }
+
+  .oh-card .oh-card-title {
+    margin-top: 9px;
+    font-size: 14.5px;
+  }
+
+  .oh-card p {
+    margin-top: 4px;
+    font-size: 12px;
+  }
+
+  .oh-motion-toggle {
+    order: 10;
+    margin-top: 10px;
+    height: 26px;
+    padding: 0 10px;
+  }
+
+  .oh-corner-r {
+    margin-top: 14px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 6px;
+    text-align: center;
+  }
+
+  .oh-corner-r-row {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+  }
+
+  .oh-corner-text {
+    font-size: 13.5px;
+  }
+
+  .oh-br-star {
+    width: 18px;
+    height: 18px;
+  }
+}
+
+/* ── Reduced motion / modo desempenho / captura estática ─────────── */
+@media (prefers-reduced-motion: reduce) {
+  .oh *,
+  .oh *::before,
+  .oh *::after {
+    animation: none !important;
+    transition-duration: 0s !important;
+    transition-delay: 0s !important;
+  }
+  .oh .oh-pulse {
+    display: none;
+  }
+}
+
+.oh.still *,
+.oh.still *::before,
+.oh.still *::after {
+  animation: none !important;
+  transition-duration: 0s !important;
+  transition-delay: 0s !important;
+}
+.oh.still .oh-pulse {
+  display: none;
+}
+
+/* Modo desempenho do Touvie desliga backdrop-filter pesado */
+:root[data-quality="desempenho"] .oh-card::before {
+  backdrop-filter: none;
+  -webkit-backdrop-filter: none;
+}
+
+/* Scroll suave nativo para o link #manifesto apenas sem prefers-reduced-motion */
+@media (prefers-reduced-motion: no-preference) {
+  html:has(.oh) {
+    scroll-behavior: smooth;
+  }
+}

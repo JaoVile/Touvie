@@ -1,20 +1,21 @@
 "use client";
 
+import { SlidingNumber, useMotionDisabled } from "@/components/motion";
 import { type CSSProperties, useEffect, useRef, useState } from "react";
 
 /**
- * Editorial counter that climbs from zero to `to` once it enters the
- * viewport — borrowed from the obsidianassembly.com playbook. Tune here.
+ * Editorial counter that rolls vertically via `SlidingNumber` once it enters
+ * the viewport. Preserves all legacy props (`to`, `delay`, `prefix`, `suffix`,
+ * `decimals`, `currency`, `className`, `style`).
  */
 const CONFIG = {
-  duration: 1400, // ms — slow enough to be felt, fast enough to not annoy
   threshold: 0.4,
   rootMargin: "0px 0px -10% 0px",
 } as const;
 
 type Props = {
   to: number;
-  /** Override duration in ms. */
+  /** Override duration in ms (kept for caller compatibility). */
   duration?: number;
   /** Wait before starting (lets siblings stagger). */
   delay?: number;
@@ -27,48 +28,26 @@ type Props = {
   style?: CSSProperties;
 };
 
-const brl = new Intl.NumberFormat("pt-BR", { style: "currency", currency: "BRL" });
-
-function render(value: number, { prefix, suffix, decimals = 0, currency }: Props): string {
-  if (currency) return brl.format(value / 100);
-  const fixed = decimals > 0 ? value.toFixed(decimals) : Math.round(value).toString();
-  return `${prefix ?? ""}${fixed}${suffix ?? ""}`;
-}
-
 export function AnimatedCounter(props: Props) {
-  const { to, duration = CONFIG.duration, delay = 0, className, style } = props;
+  const { to, delay = 0, prefix, suffix, decimals = 0, currency, className, style } = props;
+  const disabledMotion = useMotionDisabled();
   const ref = useRef<HTMLSpanElement>(null);
-  const [value, setValue] = useState(0);
+  const [shown, setShown] = useState(0);
 
   useEffect(() => {
-    const el = ref.current;
-    if (!el) return;
-
-    // Reduced motion: snap to the final value, skip the climb.
-    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
-      setValue(to);
+    if (disabledMotion) {
+      setShown(to);
       return;
     }
-
-    let raf = 0;
-    let start: number | null = null;
-    const animate = (t: number) => {
-      if (start === null) start = t;
-      const p = Math.min(1, (t - start) / duration);
-      // Ease-out cubic — fast then settles, mirrors the reveal cadence.
-      const eased = 1 - (1 - p) ** 3;
-      setValue(to * eased);
-      if (p < 1) raf = requestAnimationFrame(animate);
-    };
+    const el = ref.current;
+    if (!el) return;
 
     let timeout: ReturnType<typeof setTimeout> | null = null;
     const io = new IntersectionObserver(
       ([entry]) => {
         if (entry.isIntersecting) {
           io.disconnect();
-          timeout = setTimeout(() => {
-            raf = requestAnimationFrame(animate);
-          }, delay);
+          timeout = setTimeout(() => setShown(to), delay);
         }
       },
       { threshold: CONFIG.threshold, rootMargin: CONFIG.rootMargin },
@@ -78,13 +57,18 @@ export function AnimatedCounter(props: Props) {
     return () => {
       io.disconnect();
       if (timeout) clearTimeout(timeout);
-      if (raf) cancelAnimationFrame(raf);
     };
-  }, [to, duration, delay]);
+  }, [to, delay, disabledMotion]);
 
   return (
     <span ref={ref} className={className} style={style}>
-      {render(value, props)}
+      <SlidingNumber
+        value={disabledMotion ? to : shown}
+        decimals={decimals}
+        prefix={prefix}
+        suffix={suffix}
+        currency={currency}
+      />
     </span>
   );
 }

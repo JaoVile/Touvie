@@ -1,5 +1,6 @@
 import { CardHead } from "@/components/glass/CardHead";
 import { FoldCard } from "@/components/glass/FoldCard";
+import { MotionProgress } from "@/components/motion";
 import { CalendarDays, CheckCircle2, Circle, Flame, Trophy } from "lucide-react";
 import { CardLink, EmptyState } from "./shared";
 
@@ -118,15 +119,12 @@ export function RoutineCard({
               {consistencyScore}%
             </span>
           </div>
-          <div
-            className="h-2 w-full overflow-hidden rounded-full"
-            style={{ background: "var(--color-border)" }}
-          >
-            <div
-              className="h-full rounded-full transition-all"
-              style={{ width: `${consistencyScore}%`, background: consistencyColor }}
-            />
-          </div>
+          <MotionProgress
+            value={consistencyScore}
+            max={100}
+            color={consistencyColor}
+            ariaLabel="Consistência · 30 dias"
+          />
         </div>
       ) : null}
 

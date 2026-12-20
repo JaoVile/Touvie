@@ -9,7 +9,7 @@ export function CardLink({ href, children }: { href: string; children: ReactNode
       <Magnetic strength={0.35} radius={70}>
         <Link
           href={href}
-          className="group/lnk flex items-center gap-1 text-eyebrow font-semibold uppercase tracking-[0.1em] transition-colors"
+          className="focus-gold group/lnk flex items-center gap-1 rounded-sm text-eyebrow font-semibold uppercase tracking-[0.1em] transition-colors"
           style={{ color: "var(--color-accent)" }}
         >
           <span className="link-underline">{children}</span>
@@ -33,7 +33,7 @@ export function EmptyState({
     <p className="text-sm" style={{ color: "var(--color-fg-muted)" }}>
       {children}{" "}
       <Link
-        className="link-underline font-medium"
+        className="focus-gold link-underline rounded-sm font-medium"
         href={href}
         style={{ color: "var(--color-accent)" }}
       >

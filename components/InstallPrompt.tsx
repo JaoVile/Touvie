@@ -86,14 +86,14 @@ export function InstallPrompt() {
               <button
                 type="button"
                 onClick={install}
-                className="rounded-lg bg-white px-3 py-1.5 font-medium text-slate-900 text-xs"
+                className="btn-liquid-primary rounded-lg px-3 py-1.5 font-semibold text-xs"
               >
                 {t("install")}
               </button>
               <button
                 type="button"
                 onClick={dismiss}
-                className="rounded-lg px-3 py-1.5 text-slate-300 text-xs hover:text-white"
+                className="focus-gold rounded-lg px-3 py-1.5 text-slate-300 text-xs hover:text-white"
               >
                 {t("dismiss")}
               </button>
@@ -105,7 +105,7 @@ export function InstallPrompt() {
             type="button"
             onClick={dismiss}
             aria-label={t("dismiss")}
-            className="shrink-0 rounded-lg p-1 text-slate-400 hover:text-white"
+            className="focus-gold shrink-0 rounded-lg p-1 text-slate-400 hover:text-white"
           >
             <X className="h-4 w-4" aria-hidden />
           </button>

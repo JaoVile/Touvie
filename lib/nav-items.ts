@@ -6,7 +6,9 @@ import {
   House,
   Lock,
   type LucideIcon,
+  NotebookPen,
   Salad,
+  Search,
   Settings,
   Sparkles,
   StickyNote,
@@ -15,46 +17,131 @@ import {
 } from "lucide-react";
 
 /**
- * Fonte da verdade dos módulos do app.
+ * Fonte da verdade da navegação em 6 pilares (Opção A).
  *
- * Vive aqui — e não dentro do `Nav.tsx` — porque o seletor da barra
- * (`config/NavCustomizer.tsx`) precisa da MESMA lista. Duas listas separadas
- * divergem no dia em que alguém adiciona um módulo e esquece a outra.
+ * As rotas reais continuam intactas (/rotina, /metas, /treino, /dieta, /notas,
+ * /leitura, /diario, /config, /notificacoes) para preservar crons de push,
+ * links do Telegram, revalidações do Toube e o isolamento do Diário.
  *
- * `labelKey` é a chave dentro do namespace `nav` das mensagens.
+ * Cada pilar agrupa rotas irmãs via `match` (na barra principal) e `tabs`
+ * (na barra de sub-abas `PillarNav`).
  */
-export type NavItemDef = { href: string; labelKey: string; Icon: LucideIcon };
+export type NavItemDef = {
+  href: string;
+  labelKey: string;
+  Icon: LucideIcon;
+  /** Prefixos de rota que acendem este item. Se omitido, usa `[href]`. */
+  match?: string[];
+};
 
-/** Quantos módulos cabem na barra inferior do celular. */
+export type PillarTabDef = {
+  href: string;
+  labelKey: string;
+  Icon: LucideIcon;
+};
+
+export type NavPillarDef = {
+  id: "plan" | "body" | "notebook" | "settings";
+  labelKey: string;
+  tabs: PillarTabDef[];
+};
+
+/** Quantos pilares cabem na barra inferior do celular (constraint no banco = 4). */
 export const NAV_PRIMARY_SLOTS = 4;
 
-/** `/config` mora fora da lista: é fixo na barra, então não é escolhível. */
-export const NAV_CONFIG: NavItemDef = { href: "/config", labelKey: "config", Icon: Settings };
+/** `Ajustes` mora fora da lista escolhível: é fixo na barra e agrupa Config + Notificações. */
+export const NAV_CONFIG: NavItemDef = {
+  href: "/config",
+  labelKey: "settings",
+  Icon: Settings,
+  match: ["/config", "/notificacoes"],
+};
 
-/** Os 11 módulos que a pessoa pode pôr na barra de baixo. */
+/** Os 5 pilares selecionáveis na barra inferior do celular. */
 export const NAV_ITEMS: NavItemDef[] = [
-  { href: "/", labelKey: "today", Icon: House },
-  { href: "/financas", labelKey: "finances", Icon: Wallet },
-  { href: "/treino", labelKey: "training", Icon: Dumbbell },
-  { href: "/dieta", labelKey: "diet", Icon: Salad },
-  { href: "/toube", labelKey: "toube", Icon: Sparkles },
-  { href: "/rotina", labelKey: "routine", Icon: CalendarDays },
-  { href: "/metas", labelKey: "goals", Icon: Target },
-  { href: "/diario", labelKey: "diary", Icon: Lock },
-  { href: "/notas", labelKey: "notes", Icon: StickyNote },
-  { href: "/leitura", labelKey: "reading", Icon: BookOpen },
-  { href: "/notificacoes", labelKey: "notifications", Icon: Bell },
+  { href: "/", labelKey: "today", Icon: House, match: ["/"] },
+  { href: "/rotina", labelKey: "plan", Icon: CalendarDays, match: ["/rotina", "/metas"] },
+  { href: "/financas", labelKey: "finances", Icon: Wallet, match: ["/financas"] },
+  { href: "/treino", labelKey: "body", Icon: Dumbbell, match: ["/treino", "/dieta"] },
+  {
+    href: "/notas",
+    labelKey: "notebook",
+    Icon: NotebookPen,
+    match: ["/notas", "/leitura", "/diario"],
+  },
 ];
 
-/** Os 4 de sempre — default do banco e rede de segurança do runtime. */
-export const NAV_PRIMARY_DEFAULT = ["/", "/financas", "/treino", "/dieta"];
+/** Atalhos rápidos fora dos 6 pilares (ícones discretos no desktop e painel "Mais" no celular). */
+export const NAV_EXTRA: NavItemDef[] = [
+  { href: "/busca", labelKey: "search", Icon: Search, match: ["/busca"] },
+  { href: "/toube", labelKey: "toube", Icon: Sparkles, match: ["/toube"] },
+];
+
+/** Sub-abas dos pilares que agrupam mais de uma rota real. */
+export const NAV_PILLARS: NavPillarDef[] = [
+  {
+    id: "plan",
+    labelKey: "plan",
+    tabs: [
+      { href: "/rotina", labelKey: "routine", Icon: CalendarDays },
+      { href: "/metas", labelKey: "goals", Icon: Target },
+    ],
+  },
+  {
+    id: "body",
+    labelKey: "body",
+    tabs: [
+      { href: "/treino", labelKey: "training", Icon: Dumbbell },
+      { href: "/dieta", labelKey: "diet", Icon: Salad },
+    ],
+  },
+  {
+    id: "notebook",
+    labelKey: "notebook",
+    tabs: [
+      { href: "/notas", labelKey: "notes", Icon: StickyNote },
+      { href: "/leitura", labelKey: "reading", Icon: BookOpen },
+      { href: "/diario", labelKey: "diary", Icon: Lock },
+    ],
+  },
+  {
+    id: "settings",
+    labelKey: "settings",
+    tabs: [
+      { href: "/config", labelKey: "config", Icon: Settings },
+      { href: "/notificacoes", labelKey: "notificationsFull", Icon: Bell },
+    ],
+  },
+];
+
+/** Os 4 pilares padrão na barra inferior do celular. */
+export const NAV_PRIMARY_DEFAULT = ["/", "/rotina", "/financas", "/treino"];
 
 const KNOWN = new Set(NAV_ITEMS.map((i) => i.href));
 
+/** Verifica se a rota atual pertence a um item da barra (considera sub-rotas agrupadas). */
+export function isNavItemActive(
+  item: { href: string; match?: string[] },
+  pathname: string,
+): boolean {
+  const prefixes = item.match ?? [item.href];
+  return prefixes.some((p) =>
+    p === "/" ? pathname === "/" : pathname === p || pathname.startsWith(`${p}/`),
+  );
+}
+
 /**
- * Sanitiza a preferência vinda do banco. Preferência corrompida (módulo que não
- * existe mais, tamanho errado, repetida) não pode virar barra quebrada — cai no
- * padrão, que sempre funciona.
+ * Encontra o pilar cuja sub-barra deve aparecer nesta rota.
+ * Casa apenas na rota raiz de cada aba (ex.: `/notas`, não `/notas/[id]`),
+ * preservando telas focadas como o editor de nota e o leitor de PDF.
+ */
+export function findPillarForPath(pathname: string): NavPillarDef | null {
+  return NAV_PILLARS.find((pillar) => pillar.tabs.some((tab) => tab.href === pathname)) ?? null;
+}
+
+/**
+ * Sanitiza a preferência vinda do banco. Preferências antigas (com rotas que
+ * viraram sub-abas, como `/dieta` ou `/metas`) caem no novo padrão sem quebrar.
  */
 export function resolvePrimary(pref: string[] | null | undefined): string[] {
   if (!pref || pref.length !== NAV_PRIMARY_SLOTS) return NAV_PRIMARY_DEFAULT;

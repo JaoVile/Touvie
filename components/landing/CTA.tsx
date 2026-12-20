@@ -9,38 +9,53 @@ import Link from "next/link";
  */
 export function CTA() {
   return (
-    <section id="cta" className="mx-auto w-full max-w-4xl px-6 py-28 text-center sm:py-36">
-      <Reveal>
-        <div className="mx-auto inline-flex">
-          <TouvieEmblem size={300} alt="Touvie" />
-        </div>
-      </Reveal>
-      <Reveal delay={140}>
-        <h2 className="display mt-8 text-display sm:text-hero" style={{ color: "var(--color-fg)" }}>
-          Seu sistema <span className="display-i gradient-text">te espera</span>.
-        </h2>
-      </Reveal>
-      <Reveal delay={260}>
-        <p
-          className="mx-auto mt-5 max-w-md text-base sm:text-lg"
-          style={{ color: "var(--color-fg-muted)" }}
-        >
-          Uma vida inteira, organizada com capricho. Entra e começa hoje.
-        </p>
-      </Reveal>
-      <Reveal delay={380}>
-        <div className="mt-10">
-          <Magnetic strength={0.45} radius={90}>
-            <Link
-              href="/login"
-              className="gradient-brand inline-flex items-center rounded-full px-8 py-3.5 text-sm font-semibold transition-shadow duration-300 hover:shadow-[0_12px_34px_rgba(224,184,62,0.30)]"
-              style={{ color: "var(--color-bg)" }}
+    <section
+      id="cta"
+      aria-labelledby="cta-title"
+      className="mx-auto w-full max-w-6xl scroll-mt-[72px] px-6 py-12 text-center sm:py-16"
+    >
+      <div className="landing-cta-card mx-auto px-6 py-12 sm:px-12 sm:py-16">
+        <Reveal>
+          <div className="mx-auto inline-flex">
+            <TouvieEmblem size={210} alt="" />
+          </div>
+        </Reveal>
+        <Reveal delay={80}>
+          <div className="landing-rising-mask mt-6">
+            <h2
+              id="cta-title"
+              className="display landing-rising-ink text-display sm:text-hero"
+              style={{ color: "var(--color-fg)" }}
             >
-              Entrar no Touvie
-            </Link>
-          </Magnetic>
-        </div>
-      </Reveal>
+              Seu Touvie{" "}
+              <span className="display-i gradient-text landing-luminous-type whitespace-nowrap">
+                te espera.
+              </span>
+            </h2>
+          </div>
+        </Reveal>
+        <Reveal delay={140}>
+          <p
+            className="mx-auto mt-5 max-w-md text-balance text-base sm:text-lg"
+            style={{ color: "var(--color-fg-muted)" }}
+          >
+            Entre e veja como fica no seu dia a dia.
+          </p>
+        </Reveal>
+        <Reveal delay={200}>
+          <div className="mt-8 sm:mt-10">
+            <Magnetic strength={0.45} radius={90}>
+              <Link
+                href="/login"
+                className="btn-liquid-primary landing-cta-shine inline-flex items-center rounded-full px-8 py-3.5 text-sm font-semibold active:scale-[0.98]"
+                style={{ color: "var(--color-bg)" }}
+              >
+                Entrar no Touvie
+              </Link>
+            </Magnetic>
+          </div>
+        </Reveal>
+      </div>
     </section>
   );
 }

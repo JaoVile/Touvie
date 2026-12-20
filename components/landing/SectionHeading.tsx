@@ -11,12 +11,14 @@ export function SectionHeading({
   title,
   lead,
   index,
+  titleId,
   align = "left",
 }: {
   eyebrow: string;
   title: ReactNode;
   lead?: ReactNode;
   index?: string;
+  titleId?: string;
   align?: "left" | "center";
 }) {
   const center = align === "center";
@@ -42,11 +44,20 @@ export function SectionHeading({
           />
           {eyebrow}
         </p>
-        <h2 className="display mt-4 text-h2 sm:text-display" style={{ color: "var(--color-fg)" }}>
-          {title}
-        </h2>
+        <div className="landing-rising-mask mt-4">
+          <h2
+            id={titleId}
+            className="display landing-rising-ink text-h2 sm:text-display"
+            style={{ color: "var(--color-fg)" }}
+          >
+            {title}
+          </h2>
+        </div>
         {lead ? (
-          <p className="mt-4 text-base sm:text-lg" style={{ color: "var(--color-fg-muted)" }}>
+          <p
+            className="mt-4 text-balance text-base sm:text-lg"
+            style={{ color: "var(--color-fg-muted)" }}
+          >
             {lead}
           </p>
         ) : null}

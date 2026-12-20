@@ -1,6 +1,7 @@
 "use client";
 
 import { DatePicker } from "@/components/DatePicker";
+import { MotionAccordion } from "@/components/motion";
 import { Check, Pencil, Trash2 } from "lucide-react";
 import { useOptimistic, useState, useTransition } from "react";
 import { deleteGoal, saveGoal, setGoalStatus } from "./actions";
@@ -70,11 +71,11 @@ export function GoalsPanel({ goals }: { goals: Goal[] }) {
       </ul>
 
       {done.length > 0 ? (
-        <details className="mt-4">
-          <summary className="cursor-pointer text-xs" style={{ color: "var(--color-fg-subtle)" }}>
-            ✓ {done.length} concluída{done.length > 1 ? "s" : ""}
-          </summary>
-          <ul className="mt-2 space-y-1">
+        <MotionAccordion
+          className="mt-4"
+          title={`✓ ${done.length} concluída${done.length > 1 ? "s" : ""}`}
+        >
+          <ul className="space-y-1">
             {done.map((g) => (
               <li
                 key={g.id}
@@ -85,6 +86,7 @@ export function GoalsPanel({ goals }: { goals: Goal[] }) {
                 <button
                   type="button"
                   onClick={() => handleStatus(g.id, "active")}
+                  className="focus-gold rounded-sm"
                   style={{ color: "var(--color-accent)" }}
                 >
                   reativar
@@ -92,7 +94,7 @@ export function GoalsPanel({ goals }: { goals: Goal[] }) {
               </li>
             ))}
           </ul>
-        </details>
+        </MotionAccordion>
       ) : null}
     </div>
   );

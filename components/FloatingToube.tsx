@@ -2,6 +2,7 @@
 
 import type { Message } from "@/app/(app)/toube/ToubeConversation";
 import { createSession, deleteSession } from "@/app/(app)/toube/sessions-actions";
+import { MotionIcon } from "@/components/motion";
 import { Dumbbell, MessageSquarePlus, MessagesSquare, Sparkles, Trash2, X } from "lucide-react";
 import { useTranslations } from "next-intl";
 import dynamic from "next/dynamic";
@@ -118,10 +119,11 @@ export function FloatingToube() {
           type="button"
           onClick={openPanel}
           title={t("openPanel")}
-          className="fixed right-5 bottom-[calc(4.75rem+env(safe-area-inset-bottom))] z-40 flex size-13 items-center justify-center rounded-full text-white shadow-lg transition-transform hover:scale-105 sm:bottom-5"
-          style={{ background: "var(--gradient-brand)" }}
+          className="btn-liquid-primary fixed right-5 bottom-[calc(4.75rem+env(safe-area-inset-bottom))] z-40 flex size-13 items-center justify-center rounded-full hover:scale-105 sm:bottom-5"
         >
-          <Sparkles className="size-5" />
+          <MotionIcon preset="star">
+            <Sparkles className="size-5" />
+          </MotionIcon>
         </button>
       ) : null}
 
@@ -137,9 +139,8 @@ export function FloatingToube() {
               type="button"
               onClick={view === "list" ? () => setView("chat") : openList}
               title={t("chats")}
-              className="flex items-center gap-1 rounded-full border px-2.5 py-1 text-xs font-medium transition-colors hover:bg-[var(--color-card)]"
+              className="chip-liquid-glass flex items-center gap-1 rounded-full border px-2.5 py-1 text-xs font-medium"
               style={{
-                borderColor: "color-mix(in srgb, var(--color-border) 55%, transparent)",
                 color: "var(--color-fg-muted)",
               }}
             >
@@ -149,9 +150,8 @@ export function FloatingToube() {
             <Link
               href="/toube/planos"
               onClick={closePanel}
-              className="ml-auto flex items-center gap-1 rounded-full border px-2.5 py-1 text-xs font-medium transition-colors hover:bg-[var(--color-card)]"
+              className="chip-liquid-glass ml-auto flex items-center gap-1 rounded-full border px-2.5 py-1 text-xs font-medium"
               style={{
-                borderColor: "color-mix(in srgb, var(--color-accent) 40%, transparent)",
                 color: "var(--color-accent)",
               }}
             >
@@ -162,7 +162,7 @@ export function FloatingToube() {
               type="button"
               onClick={closePanel}
               title={t("close")}
-              className="rounded-lg p-1.5"
+              className="focus-gold rounded-lg p-1.5"
               style={{ color: "var(--color-fg-muted)" }}
             >
               <X className="size-4" />
@@ -175,8 +175,7 @@ export function FloatingToube() {
                 <button
                   type="button"
                   onClick={novaConversa}
-                  className="mb-1 flex items-center justify-center gap-1.5 rounded-lg px-3 py-2 text-sm font-semibold text-white"
-                  style={{ background: "var(--gradient-brand)" }}
+                  className="btn-liquid-primary mb-1 flex items-center justify-center gap-1.5 rounded-lg px-3 py-2 text-sm font-semibold"
                 >
                   <MessageSquarePlus className="size-4" />
                   {t("newChat")}
@@ -186,7 +185,7 @@ export function FloatingToube() {
                     <button
                       type="button"
                       onClick={() => loadSession(s.id)}
-                      className="min-w-0 flex-1 truncate text-left text-sm"
+                      className="focus-gold min-w-0 flex-1 truncate rounded-sm text-left text-sm"
                       style={{ color: "var(--color-fg-muted)" }}
                     >
                       {s.title || t("untitled")}
@@ -195,7 +194,7 @@ export function FloatingToube() {
                       type="button"
                       onClick={() => removeSession(s.id)}
                       title={t("deleteChatTitle")}
-                      className="shrink-0 opacity-0 transition-opacity group-hover:opacity-100"
+                      className="focus-gold shrink-0 rounded-sm opacity-0 transition-opacity group-hover:opacity-100 focus-visible:opacity-100"
                       style={{ color: "var(--color-fg-subtle)" }}
                     >
                       <Trash2 className="size-3.5" />

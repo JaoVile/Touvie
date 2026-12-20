@@ -12,7 +12,6 @@ const BOOT = `(function(){try{
     q='completo';
     try{
       if(window.matchMedia('(prefers-reduced-motion: reduce)').matches){ q='desempenho'; }
-      else { var c=navigator.hardwareConcurrency||8, m=navigator.deviceMemory||8; if(c<=4||m<=4){ q='desempenho'; } }
     }catch(e){}
   }
   root.setAttribute('data-quality', q);

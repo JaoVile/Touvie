@@ -22,9 +22,6 @@ export function detectQuality(): QualityTier {
   if (typeof window === "undefined") return DEFAULT_QUALITY;
   try {
     if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return "desempenho";
-    const cores = navigator.hardwareConcurrency || 8;
-    const mem = (navigator as Navigator & { deviceMemory?: number }).deviceMemory ?? 8;
-    if (cores <= 4 || mem <= 4) return "desempenho";
   } catch {
     /* APIs indisponíveis → assume o padrão */
   }

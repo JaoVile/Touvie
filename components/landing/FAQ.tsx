@@ -39,7 +39,7 @@ const FAQS: { q: string; a: string }[] = [
 
 export function FAQ() {
   return (
-    <section id="faq" className="mx-auto w-full max-w-3xl px-6 py-24 sm:py-28">
+    <section id="faq" className="mx-auto w-full max-w-3xl px-6 py-16 sm:py-20">
       <Reveal>
         <p className="eyebrow flex items-center gap-3" style={{ color: "var(--color-fg-subtle)" }}>
           <span
@@ -50,15 +50,15 @@ export function FAQ() {
           Perguntas
         </p>
       </Reveal>
-      <Reveal delay={120}>
+      <Reveal delay={60}>
         <h2 className="display mt-4 text-h2 sm:text-display" style={{ color: "var(--color-fg)" }}>
           Antes de <span className="display-i gradient-text">entrar</span>.
         </h2>
       </Reveal>
 
-      <div className="mt-12">
+      <div className="mt-8">
         {FAQS.map((f, i) => (
-          <Reveal key={f.q} delay={i * 70}>
+          <Reveal key={f.q} delay={i * 35}>
             <details
               className="group border-b"
               style={{ borderColor: "var(--color-border)" }}

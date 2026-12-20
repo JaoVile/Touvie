@@ -15,10 +15,7 @@ const SECTIONS: { id: string; label: string }[] = [
   { id: "manifesto", label: "Manifesto" },
   { id: "antes-depois", label: "Antes & depois" },
   { id: "modulos", label: "Módulos" },
-  { id: "um-dia", label: "Um dia" },
   { id: "diferenciais", label: "Diferenciais" },
-  { id: "numeros", label: "Números" },
-  { id: "faq", label: "FAQ" },
   { id: "cta", label: "Começar" },
 ];
 
@@ -61,10 +58,10 @@ export function SectionNav() {
             onClick={() => go(s.id)}
             aria-label={s.label}
             aria-current={on ? "true" : undefined}
-            className="group/sn relative flex items-center py-2 pr-1 pl-8"
+            className="group/sn relative flex min-h-6 items-center py-3 pr-1 pl-8"
           >
             <span
-              className="pointer-events-none absolute right-full mr-1 whitespace-nowrap text-[11px] uppercase tracking-[0.14em] opacity-0 transition-opacity duration-300 group-hover/sn:opacity-100"
+              className="pointer-events-none absolute right-full mr-1 whitespace-nowrap text-[11px] uppercase tracking-[0.14em] opacity-0 transition-opacity duration-300 group-hover/sn:opacity-100 group-focus-visible/sn:opacity-100"
               style={{ color: "var(--color-fg-muted)" }}
             >
               {s.label}

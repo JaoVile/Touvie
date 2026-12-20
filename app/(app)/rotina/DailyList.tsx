@@ -1,5 +1,6 @@
 "use client";
 
+import { MotionCheckbox } from "@/components/motion";
 import { useOptimistic, useState, useTransition } from "react";
 import { DailyForm } from "./DailyForm";
 import { deleteDailyBlock, toggleCompletion } from "./actions";
@@ -80,33 +81,34 @@ export function DailyList({ blocks, completedToday, streaks, todayISO }: Props) 
                   opacity: done ? 0.75 : 1,
                 }}
               >
-                <button
-                  type="button"
-                  onClick={() => handleToggle(b.id)}
-                  className="shrink-0 text-lg leading-none transition-transform active:scale-90"
-                  aria-label={done ? "Desmarcar" : "Marcar como feito"}
-                >
-                  {done ? "✅" : "⬜"}
-                </button>
-
                 <div className="flex min-w-0 flex-1 items-center gap-3">
-                  <span className="font-mono text-xs" style={{ color: "var(--color-fg-subtle)" }}>
-                    {b.time_slot.slice(0, 5)}
-                  </span>
-                  <div className="min-w-0">
+                  <MotionCheckbox
+                    checked={done}
+                    onCheckedChange={() => handleToggle(b.id)}
+                    ariaLabel={done ? `Desmarcar ${b.title}` : `Marcar ${b.title} como feito`}
+                    className="min-w-0 flex-1"
+                    labelClassName="text-sm font-medium"
+                    label={
+                      <>
+                        <span
+                          className="mr-2 font-mono text-xs font-normal"
+                          style={{ color: "var(--color-fg-subtle)" }}
+                        >
+                          {b.time_slot.slice(0, 5)}
+                        </span>
+                        {b.emoji ? <span className="mr-1.5">{b.emoji}</span> : null}
+                        {b.title}
+                      </>
+                    }
+                  />
+                  {b.notes ? (
                     <p
-                      className="truncate text-sm font-medium"
-                      style={{ textDecoration: done ? "line-through" : "none" }}
+                      className="hidden max-w-[35%] truncate text-xs sm:block"
+                      style={{ color: "var(--color-fg-muted)" }}
                     >
-                      {b.emoji ? <span className="mr-1.5">{b.emoji}</span> : null}
-                      {b.title}
+                      {b.notes}
                     </p>
-                    {b.notes ? (
-                      <p className="truncate text-xs" style={{ color: "var(--color-fg-muted)" }}>
-                        {b.notes}
-                      </p>
-                    ) : null}
-                  </div>
+                  ) : null}
                 </div>
 
                 <div className="flex shrink-0 items-center gap-2">

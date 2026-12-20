@@ -1,19 +1,21 @@
 "use client";
 
+import { MotionRadioGroup } from "@/components/motion";
 import { type QualityTier, readQuality, writeQuality } from "@/lib/quality";
-import { cn } from "@/lib/utils";
 import { useEffect, useState } from "react";
 
-const OPTIONS: { tier: QualityTier; name: string; desc: string }[] = [
+const OPTIONS: { value: QualityTier; label: string; description: string }[] = [
   {
-    tier: "completo",
-    name: "Completo",
-    desc: "Todos os efeitos: cursor-fita, vidro fosco, céu de estrelas e animações. Melhor visual.",
+    value: "completo",
+    label: "Completo",
+    description:
+      "Todos os efeitos: cursor-fita, vidro fosco, céu de estrelas e animações. Melhor visual.",
   },
   {
-    tier: "desempenho",
-    name: "Desempenho",
-    desc: "Leve e fluido: sem cursor-fita, sem desfoque de vidro nem estrelas. Ideal em máquinas modestas.",
+    value: "desempenho",
+    label: "Desempenho",
+    description:
+      "Leve e fluido: sem cursor-fita, sem desfoque de vidro nem estrelas. Ideal em máquinas modestas.",
   },
 ];
 
@@ -38,32 +40,12 @@ export function QualityPicker() {
   }
 
   return (
-    <div className="grid gap-3 sm:grid-cols-2">
-      {OPTIONS.map((o) => {
-        const active = tier === o.tier;
-        return (
-          <button
-            type="button"
-            key={o.tier}
-            onClick={() => pick(o.tier)}
-            className={cn(
-              "rounded-lg border p-3 text-left transition",
-              active ? "ring-2" : "hover:opacity-90",
-            )}
-            style={{
-              background: "var(--color-card)",
-              borderColor: active ? "var(--color-accent)" : "var(--color-border)",
-              // @ts-expect-error ring-color custom property
-              "--tw-ring-color": "var(--color-accent)",
-            }}
-          >
-            <span className="font-semibold">{o.name}</span>
-            <p className="mt-1 text-xs" style={{ color: "var(--color-fg-muted)" }}>
-              {o.desc}
-            </p>
-          </button>
-        );
-      })}
-    </div>
+    <MotionRadioGroup
+      options={OPTIONS}
+      value={tier}
+      onValueChange={pick}
+      ariaLabel="Nível de qualidade visual"
+      layoutId="quality-picker-ring"
+    />
   );
 }

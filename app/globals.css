@@ -113,8 +113,8 @@ a,
 /* ── Glass utilities — consume theme variables ───────────────── */
 @utility glass {
   background: var(--glass-bg);
-  backdrop-filter: blur(var(--glass-blur));
   -webkit-backdrop-filter: blur(var(--glass-blur));
+  backdrop-filter: blur(var(--glass-blur));
   border: 1px solid var(--glass-border);
   border-radius: var(--radius-card);
   box-shadow: var(--glass-shadow);
@@ -130,8 +130,8 @@ a,
      um bônus se o navegador suportar). A "presença premium" vem da aura + borda,
      não da transparência. */
   background: color-mix(in srgb, var(--color-bg-elevated) 96%, transparent);
-  backdrop-filter: blur(var(--glass-blur));
   -webkit-backdrop-filter: blur(var(--glass-blur));
+  backdrop-filter: blur(var(--glass-blur));
   border: 1px solid color-mix(in srgb, var(--color-accent) 18%, var(--color-border));
   box-shadow: 0 0 0 1px color-mix(in srgb, var(--color-accent) 16%, transparent), 0 20px 60px -14px
     color-mix(in srgb, var(--color-accent) 34%, transparent), 0 12px 40px rgb(0 0 0 / 0.45);
@@ -198,8 +198,8 @@ a,
 [data-quality="desempenho"] .toube-panel,
 [data-quality="desempenho"] .fold-card__body {
   /* Sem blur em tempo real: fundo sólido translúcido (legível sem o glass). */
-  backdrop-filter: none;
   -webkit-backdrop-filter: none;
+  backdrop-filter: none;
   background: color-mix(in srgb, var(--color-bg-elevated) 86%, transparent);
 }
 [data-quality="desempenho"] .toube-panel,
@@ -333,8 +333,8 @@ a,
   height: 100%;
   padding: 1.5rem;
   background: var(--glass-bg);
-  backdrop-filter: blur(var(--glass-blur));
   -webkit-backdrop-filter: blur(var(--glass-blur));
+  backdrop-filter: blur(var(--glass-blur));
   border: 1px solid var(--glass-border);
   border-radius: var(--radius-card);
   transition: transform var(--dur-base) var(--ease-cubic);
@@ -736,6 +736,40 @@ a,
     );
 }
 
+.login-focus:focus-visible {
+  outline: 2px solid var(--color-accent, #e0b83e);
+  outline-offset: 2px;
+}
+
+/* Card Liquid Glass Híbrida do /login: -webkit-backdrop-filter antes do
+   padrão para o LightningCSS/Turbopack preservar o blur real sobre o céu. */
+.login-card-liquid {
+  border-color: rgb(238 242 250 / 0.18);
+  background: rgb(22 31 74 / 0.72);
+  box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.2), 0 24px 60px rgb(4 9 28 / 0.55);
+}
+@supports ((-webkit-backdrop-filter: blur(1px)) or (backdrop-filter: blur(1px))) {
+  .login-card-liquid {
+    background: linear-gradient(180deg, rgb(62 91 176 / 0.14) 0%, rgb(14 23 58 / 0.62) 100%);
+    -webkit-backdrop-filter: blur(20px) saturate(145%);
+    backdrop-filter: blur(20px) saturate(145%);
+  }
+}
+[data-quality="desempenho"] .login-card-liquid {
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+  background: #161f4a;
+}
+/* biome-ignore lint/correctness/noUnknownMediaFeatureName: valid Media Queries Level 5 feature */
+@media (prefers-reduced-transparency: reduce), (prefers-contrast: more) {
+  .login-card-liquid {
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+    background: #161f4a;
+    border-color: rgb(238 242 250 / 0.45);
+  }
+}
+
 /* ── Wordmark vivo (TouvieWordmark) — "Touvie" emanando ──────────
    Uma emanação de luz respira atrás das letras e um sheen dourado
    varre o texto, clipado pelo próprio glifo (mask no asset). */
@@ -955,7 +989,14 @@ a,
   .star,
   .halo-ring,
   .toube-panel,
-  .toube-typing span {
+  .toube-typing span,
+  .mini-check,
+  .mini-check-icon,
+  .mini-habit-label,
+  .mini-count-after,
+  .mini-count-before,
+  .mini-bar,
+  .mini-ping {
     animation: none !important;
   }
   .fold-card__body,
@@ -1248,7 +1289,7 @@ input[type="week"]:hover::-webkit-calendar-picker-indicator {
    the single primary CTA (hierarchy: header = secondary, hero = primary). */
 .btn-pill-ghost {
   background: transparent;
-  border: 1px solid color-mix(in srgb, var(--color-accent) 45%, transparent);
+  border: 1px solid color-mix(in srgb, var(--color-accent) 58%, transparent);
   color: var(--color-accent);
   transition: background var(--dur-base, 0.2s) var(--ease-cubic, ease), border-color
     var(--dur-base, 0.2s) var(--ease-cubic, ease);
@@ -1543,5 +1584,522 @@ input[type="week"]:hover::-webkit-calendar-picker-indicator {
   from {
     opacity: 0;
     transform: translateY(8px);
+  }
+}
+
+/* ── Paleta Híbrida (exclusiva da landing) ────────────────────────────────
+   Mantém o fundo marinho (#08112E / #161F4A) e o ouro (#E0B83E) de royal.css
+   nos CTAs e no emblema, mas troca textos e bordas de apoio para branco gelo
+   e prata azulada (todos >= 5.07:1 sobre #161F4A). */
+[data-landing-palette="hibrida"] {
+  --color-fg: #eef2fa;
+  --color-fg-muted: #9db0d1;
+  --color-fg-subtle: #7e93b7;
+  --color-border: rgb(157 176 209 / 0.18);
+  --color-card: rgb(238 242 250 / 0.04);
+  --glass-bg: rgb(238 242 250 / 0.04);
+  --glass-border: rgb(157 176 209 / 0.18);
+  --modulos-surface: linear-gradient(
+    155deg,
+    color-mix(in srgb, var(--color-bg-elevated) 72%, transparent),
+    color-mix(in srgb, var(--color-bg) 68%, transparent)
+  );
+  --modulos-surface-perf: color-mix(in srgb, var(--color-bg-elevated) 88%, transparent);
+  --modulos-border-hover: color-mix(in srgb, var(--color-accent) 48%, transparent);
+  --modulos-index-color: color-mix(in srgb, var(--color-accent) 70%, transparent);
+  color: var(--color-fg);
+}
+
+/* Header fixo da landing — vidro CSS seguro com base sólida #08112e,
+   brilho superior inset e filete ouro de progresso no scroll. */
+.landing-header {
+  background-color: transparent;
+  border-bottom: 1px solid transparent;
+}
+.landing-header--scrolled {
+  background-color: rgb(8 17 46 / 0.9);
+  border-bottom-color: rgb(238 242 250 / 0.12);
+  box-shadow: inset 0 1px 0 rgb(238 242 250 / 0.14);
+}
+@supports ((-webkit-backdrop-filter: blur(1px)) or (backdrop-filter: blur(1px))) {
+  .landing-header--scrolled {
+    background-color: rgb(8 17 46 / 0.68);
+    -webkit-backdrop-filter: blur(14px) saturate(140%);
+    backdrop-filter: blur(14px) saturate(140%);
+  }
+}
+[data-quality="desempenho"] .landing-header--scrolled {
+  background-color: rgb(8 17 46 / 0.96);
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+}
+/* biome-ignore lint/correctness/noUnknownMediaFeatureName: valid Media Queries Level 5 feature */
+@media (prefers-reduced-transparency: reduce), (prefers-contrast: more) {
+  .landing-header--scrolled {
+    background-color: rgb(8 17 46 / 0.96);
+    border-bottom-color: rgb(238 242 250 / 0.28);
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+  }
+}
+
+.landing-scroll-progress {
+  position: absolute;
+  inset-inline: 0;
+  top: 0;
+  height: 2px;
+  pointer-events: none;
+  background: var(--color-accent);
+  transform-origin: left center;
+  transform: scaleX(0);
+  opacity: 0;
+}
+@supports (animation-timeline: scroll()) {
+  .landing-scroll-progress {
+    opacity: 1;
+    animation: landing-scroll-fill linear both;
+    animation-timeline: scroll(root block);
+  }
+}
+@keyframes landing-scroll-fill {
+  from {
+    transform: scaleX(0);
+  }
+  to {
+    transform: scaleX(1);
+  }
+}
+
+/* Rising Ink leve nos títulos da landing (só transform + opacity). */
+.landing-rising-mask {
+  overflow: hidden;
+  padding-bottom: 0.14em;
+  margin-bottom: -0.14em;
+}
+@supports (animation-timeline: view()) {
+  .landing-rising-ink {
+    animation: landing-rising-in linear both;
+    animation-timeline: view();
+    animation-range: entry 0% entry 40%;
+  }
+}
+@keyframes landing-rising-in {
+  from {
+    opacity: 0.25;
+    transform: translateY(0.32em);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+/* Card sólido do CTA (#161f4a, sem vidro) com fio de luz superior inset. */
+.landing-cta-card {
+  position: relative;
+  overflow: hidden;
+  border-radius: var(--radius-card);
+  background: var(--color-bg-elevated);
+  border: 1px solid color-mix(in srgb, var(--color-accent) 22%, var(--color-border));
+  box-shadow: inset 0 1px 0 color-mix(in srgb, var(--color-fg) 18%, transparent), 0 24px 60px
+    rgb(0 0 0 / 0.35);
+}
+.landing-cta-card::before {
+  content: "";
+  position: absolute;
+  top: 0;
+  left: 14%;
+  right: 14%;
+  height: 1px;
+  pointer-events: none;
+  background: linear-gradient(
+    90deg,
+    transparent,
+    color-mix(in srgb, var(--color-accent) 55%, transparent),
+    transparent
+  );
+}
+
+/* Luminous Type discreto no destaque do CTA (legível quando parado). */
+.landing-luminous-type {
+  background-size: 200% auto;
+}
+@media (hover: hover) and (pointer: fine) {
+  .landing-cta-card:hover .landing-luminous-type {
+    animation: landing-luminous-sweep 1.8s var(--ease-cubic) 1;
+  }
+}
+@keyframes landing-luminous-sweep {
+  from {
+    background-position: 0% center;
+  }
+  to {
+    background-position: 100% center;
+  }
+}
+
+/* Shine discreto no botão principal do CTA (apenas mouse real). */
+.landing-cta-shine {
+  position: relative;
+  overflow: hidden;
+}
+.landing-cta-shine::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background: linear-gradient(110deg, transparent 20%, rgb(255 255 255 / 0.38) 48%, transparent 74%);
+  transform: translateX(-125%);
+}
+@media (hover: hover) and (pointer: fine) {
+  .landing-cta-shine:hover::after {
+    animation: landing-btn-shine 0.75s var(--ease-cubic) 1;
+  }
+}
+@keyframes landing-btn-shine {
+  from {
+    transform: translateX(-125%);
+  }
+  to {
+    transform: translateX(125%);
+  }
+}
+
+/* Chips interativos de Antes & depois (pílula deslizante via motion). */
+.ad-chip {
+  position: relative;
+  isolation: isolate;
+}
+.ad-chip:focus-visible {
+  outline: 2px solid var(--color-accent);
+  outline-offset: 2px;
+}
+@media (hover: hover) and (pointer: fine) {
+  .ad-chip:hover {
+    border-color: color-mix(in srgb, var(--color-accent) 52%, transparent);
+  }
+}
+
+/* ── Botões e pílulas Liquid Glass — Paleta Híbrida (reutilizáveis) ───────
+   Ouro glossy no CTA principal; safira/marinho fosco nos secundários e
+   chips. Ordem -webkit-backdrop-filter antes de backdrop-filter para o
+   LightningCSS/Turbopack preservar ambos. Fallback sólido em desempenho,
+   prefers-reduced-transparency e prefers-contrast: more. */
+.btn-liquid-primary {
+  border: 1px solid rgb(255 244 206 / 0.65);
+  color: var(--color-bg, #08112e);
+  background: linear-gradient(
+    180deg,
+    rgb(247 219 128 / 0.96) 0%,
+    rgb(224 184 62 / 0.92) 55%,
+    rgb(186 146 36 / 0.95) 100%
+  );
+  box-shadow:
+    inset 0 1.5px 1px rgb(255 255 255 / 0.68), inset 0 -2px 4px rgb(102 72 8 / 0.32), 0
+    10px 26px rgb(224 184 62 / 0.26), 0 2px 6px rgb(0 0 0 / 0.35);
+  transition: transform var(--dur-fast, 0.18s) var(--ease-cubic, ease), box-shadow
+    var(--dur-base, 0.3s) var(--ease-cubic, ease), filter var(--dur-fast, 0.18s)
+    var(--ease-cubic, ease), border-color var(--dur-fast, 0.18s) var(--ease-cubic, ease);
+}
+@supports ((-webkit-backdrop-filter: blur(1px)) or (backdrop-filter: blur(1px))) {
+  .btn-liquid-primary {
+    -webkit-backdrop-filter: blur(12px) saturate(140%);
+    backdrop-filter: blur(12px) saturate(140%);
+  }
+}
+.btn-liquid-primary:focus-visible {
+  outline: 2px solid var(--color-accent, #e0b83e);
+  outline-offset: 2px;
+}
+@media (hover: hover) and (pointer: fine) {
+  .btn-liquid-primary:hover {
+    filter: brightness(1.05);
+    border-color: rgb(255 248 220 / 0.85);
+    box-shadow:
+      inset 0 1.5px 1.5px rgb(255 255 255 / 0.82), inset 0 -2px 4px rgb(102 72 8 / 0.28),
+      0 14px 34px rgb(224 184 62 / 0.36), 0 3px 10px rgb(0 0 0 / 0.38);
+  }
+  .btn-liquid-primary:active {
+    filter: brightness(0.98);
+    box-shadow: inset 0 1px 2px rgb(102 72 8 / 0.38), 0 4px 12px rgb(224 184 62 / 0.22);
+  }
+}
+
+.btn-liquid-ghost {
+  border: 1px solid rgb(238 242 250 / 0.24);
+  color: var(--color-fg, #eef2fa);
+  background: rgb(22 31 74 / 0.88);
+  box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.34), inset 0 -1.5px 3px rgb(8 17 46 / 0.55), 0 8px
+    20px rgb(4 9 28 / 0.45);
+  transition: transform var(--dur-fast, 0.18s) var(--ease-cubic, ease), box-shadow
+    var(--dur-base, 0.3s) var(--ease-cubic, ease), background var(--dur-fast, 0.18s)
+    var(--ease-cubic, ease), border-color var(--dur-fast, 0.18s) var(--ease-cubic, ease);
+}
+@supports ((-webkit-backdrop-filter: blur(1px)) or (backdrop-filter: blur(1px))) {
+  .btn-liquid-ghost {
+    background: linear-gradient(180deg, rgb(62 91 176 / 0.28) 0%, rgb(22 31 74 / 0.56) 100%);
+    -webkit-backdrop-filter: blur(14px) saturate(150%);
+    backdrop-filter: blur(14px) saturate(150%);
+  }
+}
+.btn-liquid-ghost:focus-visible {
+  outline: 2px solid var(--color-accent, #e0b83e);
+  outline-offset: 2px;
+}
+@media (hover: hover) and (pointer: fine) {
+  .btn-liquid-ghost:hover {
+    border-color: rgb(238 242 250 / 0.42);
+    background: linear-gradient(180deg, rgb(76 108 202 / 0.38) 0%, rgb(22 31 74 / 0.68) 100%);
+    box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.48), inset 0 -1.5px 3px rgb(8 17 46 / 0.5), 0 12px
+      26px rgb(4 9 28 / 0.52);
+  }
+  .btn-liquid-ghost:active {
+    transform: scale(0.98);
+    box-shadow: inset 0 1px 2px rgb(8 17 46 / 0.65), 0 4px 12px rgb(4 9 28 / 0.42);
+  }
+}
+
+.chip-liquid-glass {
+  border-color: rgb(238 242 250 / 0.32);
+  background: rgb(22 31 74 / 0.78);
+  box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.22), inset 0 -1px 2px rgb(8 17 46 / 0.45), 0 4px
+    14px rgb(4 9 28 / 0.3);
+  transition: color var(--dur-fast, 0.18s) var(--ease-cubic, ease), border-color
+    var(--dur-fast, 0.18s) var(--ease-cubic, ease), background var(--dur-fast, 0.18s)
+    var(--ease-cubic, ease), box-shadow var(--dur-fast, 0.18s) var(--ease-cubic, ease);
+}
+@supports ((-webkit-backdrop-filter: blur(1px)) or (backdrop-filter: blur(1px))) {
+  .chip-liquid-glass {
+    background: linear-gradient(180deg, rgb(62 91 176 / 0.2) 0%, rgb(22 31 74 / 0.48) 100%);
+    -webkit-backdrop-filter: blur(12px) saturate(140%);
+    backdrop-filter: blur(12px) saturate(140%);
+  }
+}
+.chip-liquid-glass:focus-visible {
+  outline: 2px solid var(--color-accent, #e0b83e);
+  outline-offset: 2px;
+}
+@media (hover: hover) and (pointer: fine) {
+  .chip-liquid-glass:hover {
+    border-color: color-mix(in srgb, var(--color-accent, #e0b83e) 56%, transparent);
+    box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.32), inset 0 -1px 2px rgb(8 17 46 / 0.45), 0 6px
+      18px rgb(4 9 28 / 0.38);
+  }
+}
+
+[data-quality="desempenho"] .btn-liquid-primary {
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+  background: #e0b83e;
+  box-shadow: inset 0 1px 0 rgb(255 244 206 / 0.65), 0 6px 16px rgb(0 0 0 / 0.32);
+}
+[data-quality="desempenho"] .btn-liquid-ghost,
+[data-quality="desempenho"] .chip-liquid-glass {
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+  background: #161f4a;
+}
+
+/* biome-ignore lint/correctness/noUnknownMediaFeatureName: valid Media Queries Level 5 feature */
+@media (prefers-reduced-transparency: reduce), (prefers-contrast: more) {
+  .btn-liquid-primary {
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+    background: #e0b83e;
+    border-color: #fff4ce;
+  }
+  .btn-liquid-ghost,
+  .chip-liquid-glass {
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+    background: #161f4a;
+    border-color: rgb(238 242 250 / 0.6);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .landing-scroll-progress {
+    animation: none !important;
+    transform: scaleX(0);
+    opacity: 0;
+  }
+  .landing-rising-ink,
+  .landing-luminous-type,
+  .landing-cta-shine::after {
+    animation: none !important;
+    opacity: 1 !important;
+    transform: none !important;
+  }
+  .landing-header,
+  .btn-liquid-primary,
+  .btn-liquid-ghost,
+  .chip-liquid-glass {
+    transition: none !important;
+  }
+}
+
+/* Foco 2px ouro reutilizável no shell e dashboard (sem sofrer override de
+   outline-none/transition do Tailwind). */
+.focus-gold:focus-visible {
+  outline: 2px solid var(--color-accent, #e0b83e);
+  outline-offset: 2px;
+}
+
+/* Barra fixa/sticky do shell logado — vidro CSS seguro com base sólida e
+   -webkit-backdrop-filter antes de backdrop-filter para o Turbopack preservar. */
+.shell-bar-glass {
+  background-color: color-mix(in srgb, var(--color-bg, #08112e) 94%, transparent);
+}
+@supports ((-webkit-backdrop-filter: blur(1px)) or (backdrop-filter: blur(1px))) {
+  .shell-bar-glass {
+    background-color: color-mix(in srgb, var(--color-bg, #08112e) 76%, transparent);
+    -webkit-backdrop-filter: blur(16px) saturate(140%);
+    backdrop-filter: blur(16px) saturate(140%);
+  }
+}
+[data-quality="desempenho"] .shell-bar-glass {
+  background-color: var(--color-bg, #08112e);
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+}
+/* biome-ignore lint/correctness/noUnknownMediaFeatureName: valid Media Queries Level 5 feature */
+@media (prefers-reduced-transparency: reduce), (prefers-contrast: more) {
+  .shell-bar-glass {
+    background-color: var(--color-bg, #08112e);
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+  }
+}
+
+/* ── Seção Modulos (exclusiva da landing) ─────────────────────────────────
+   Grid 3×2 pilares + 2×1 atalhos com linhas niveladas, superfície glass
+   unificada e micro-acentos cromáticos por pilar (sem alterar app logado). */
+.modulos-grid {
+  --grid-gap: 0.875rem;
+}
+@media (min-width: 640px) {
+  .modulos-grid {
+    --grid-gap: 1.25rem;
+    grid-auto-rows: 1fr;
+  }
+}
+
+.modulos-card {
+  contain-intrinsic-size: auto 200px;
+}
+.modulos-card .fold-card__body {
+  padding: 1rem 1.125rem;
+  background: var(--modulos-surface);
+  -webkit-backdrop-filter: blur(14px) saturate(1.25);
+  backdrop-filter: blur(14px) saturate(1.25);
+  box-shadow: inset 0 1px 0 color-mix(in srgb, var(--color-fg) 22%, transparent);
+  transition: transform var(--dur-base) var(--ease-cubic), border-color var(--dur-base)
+    var(--ease-cubic);
+}
+@media (min-width: 640px) {
+  .modulos-card .fold-card__body {
+    padding: 1.5rem;
+    min-height: 188px;
+  }
+}
+.modulos-card:hover .fold-card__body {
+  transform: translateY(-3px);
+  border-color: var(--modulos-border-hover);
+}
+
+.modulos-shortcut {
+  display: flex;
+  flex-direction: column;
+  padding: 0.875rem 1rem;
+  background: var(--modulos-surface);
+  -webkit-backdrop-filter: blur(14px) saturate(1.25);
+  backdrop-filter: blur(14px) saturate(1.25);
+  box-shadow: inset 0 1px 0 color-mix(in srgb, var(--color-fg) 22%, transparent);
+  transition: transform var(--dur-base) var(--ease-cubic), border-color var(--dur-base)
+    var(--ease-cubic);
+}
+@media (min-width: 640px) {
+  .modulos-shortcut {
+    padding: 1.25rem 1.5rem;
+    min-height: 96px;
+  }
+}
+.modulos-shortcut:hover {
+  transform: translateY(-3px);
+  border-color: var(--modulos-border-hover);
+}
+
+.modulos-card .card-head__icon,
+.modulos-shortcut .card-head__icon {
+  background: var(--modulos-chip-bg);
+  border-color: rgb(255 255 255 / 0.14);
+  box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.35);
+}
+.modulos-card .card-head__icon svg,
+.modulos-shortcut .card-head__icon svg {
+  color: var(--modulos-chip-fg) !important;
+}
+.modulos-card:hover .card-head__icon,
+.modulos-shortcut:hover .card-head__icon {
+  background: var(--modulos-chip-bg);
+  border-color: rgb(255 255 255 / 0.28);
+  transform: scale(1.06);
+}
+.modulos-shortcut .card-head {
+  position: relative;
+  padding-bottom: 0.75rem;
+}
+.modulos-shortcut .card-head::after {
+  content: "";
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  height: 1px;
+  background: linear-gradient(
+    90deg,
+    color-mix(in srgb, var(--color-accent) 70%, transparent),
+    color-mix(in srgb, var(--color-accent) 6%, transparent) 92%
+  );
+}
+
+.modulos-subtab {
+  display: inline-flex;
+  align-items: center;
+  min-height: 1.625rem;
+  border-radius: 9999px;
+  border: 1px solid color-mix(in srgb, var(--color-fg) 22%, transparent);
+  background: color-mix(in srgb, var(--color-fg) 5%, transparent);
+  padding: 0.2rem 0.65rem;
+  font-size: 0.75rem;
+  line-height: 1;
+  color: var(--color-fg-muted);
+}
+
+.modulos-badge {
+  display: inline-flex;
+  align-items: center;
+  border-radius: 9999px;
+  background: color-mix(in srgb, var(--color-accent) 14%, transparent);
+  padding: 0.2rem 0.6rem;
+  font-family: var(--font-mono);
+  font-size: 0.65rem;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--color-fg);
+}
+
+[data-quality="desempenho"] .modulos-card .fold-card__body,
+[data-quality="desempenho"] .modulos-shortcut {
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+  background: var(--modulos-surface-perf);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .modulos-card .fold-card__body,
+  .modulos-shortcut,
+  .modulos-shortcut .card-head__icon {
+    transition: none !important;
   }
 }

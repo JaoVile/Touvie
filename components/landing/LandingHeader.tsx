@@ -2,14 +2,12 @@
 
 import { Magnetic } from "@/components/Magnetic";
 import Link from "next/link";
-import { type CSSProperties, useEffect, useState } from "react";
+import { useEffect, useState } from "react";
 
 /**
- * Cabeçalho FIXO da landing — sempre presente no topo (como na versão
- * original). Transparente sobre o hero, vira glass com hairline ao rolar.
- * Wordmark à esquerda; botão Entrar (pill de CONTORNO dourado magnético —
- * secundário de propósito, pra o pill sólido do hero seguir como o único
- * CTA primário) à direita.
+ * Cabeçalho FIXO da landing — transparente sobre o hero, vira vidro CSS
+ * seguro ao rolar (base sólida #08112e + blur via @supports) com filete
+ * ouro de progresso de scroll em CSS puro no topo.
  */
 export function LandingHeader() {
   const [scrolled, setScrolled] = useState(false);
@@ -21,21 +19,18 @@ export function LandingHeader() {
     return () => window.removeEventListener("scroll", onScroll);
   }, []);
 
-  const style: CSSProperties = {
-    backgroundColor: scrolled
-      ? "color-mix(in srgb, var(--color-bg) 72%, transparent)"
-      : "transparent",
-    backdropFilter: scrolled ? "blur(14px)" : "none",
-    WebkitBackdropFilter: scrolled ? "blur(14px)" : "none",
-    borderBottom: `1px solid ${scrolled ? "var(--color-border)" : "transparent"}`,
-  };
-
   return (
-    <header className="fixed inset-x-0 top-0 z-40 transition-all duration-500" style={style}>
+    <header
+      className={`landing-header fixed inset-x-0 top-0 z-40 transition-colors duration-300 ${scrolled ? "landing-header--scrolled" : ""}`}
+    >
+      <span aria-hidden="true" className="landing-scroll-progress" />
       <div className="mx-auto flex max-w-6xl items-center justify-between px-6 py-2.5">
         <button
           type="button"
-          onClick={() => window.scrollTo({ top: 0, behavior: "smooth" })}
+          onClick={() => {
+            const reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+            window.scrollTo({ top: 0, behavior: reduce ? "auto" : "smooth" });
+          }}
           aria-label="Touvie — voltar ao topo"
           className="flex items-center"
         >
@@ -49,7 +44,7 @@ export function LandingHeader() {
         <Magnetic strength={0.4} radius={80}>
           <Link
             href="/login"
-            className="btn-pill-ghost inline-flex items-center rounded-full px-6 py-2.5 text-sm font-semibold"
+            className="btn-liquid-ghost inline-flex items-center rounded-full px-6 py-2.5 text-sm font-semibold"
           >
             Entrar
           </Link>

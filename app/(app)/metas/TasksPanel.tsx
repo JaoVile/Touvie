@@ -1,6 +1,7 @@
 "use client";
 
 import { DatePicker } from "@/components/DatePicker";
+import { MotionAccordion, MotionCheckbox } from "@/components/motion";
 import { Trash2 } from "lucide-react";
 import { useOptimistic, useState, useTransition } from "react";
 import { deleteTask, saveTask, toggleTaskDone } from "./actions";
@@ -68,16 +69,16 @@ export function TasksPanel({ tasks, goals }: { tasks: Task[]; goals: Goal[] }) {
       </ul>
 
       {done.length > 0 ? (
-        <details className="mt-4">
-          <summary className="cursor-pointer text-xs" style={{ color: "var(--color-fg-subtle)" }}>
-            ✓ {done.length} concluída{done.length > 1 ? "s" : ""}
-          </summary>
-          <ul className="mt-2 space-y-1">
+        <MotionAccordion
+          className="mt-4"
+          title={`✓ ${done.length} concluída${done.length > 1 ? "s" : ""}`}
+        >
+          <ul className="space-y-1">
             {done.map((t) => (
               <TaskRow key={t.id} task={t} onToggle={handleToggle} />
             ))}
           </ul>
-        </details>
+        </MotionAccordion>
       ) : null}
     </div>
   );
@@ -96,25 +97,19 @@ function TaskRow({
       className="flex items-center justify-between gap-2 rounded border px-2.5 py-2"
       style={{ background: "var(--color-card)", borderColor: "var(--color-border)" }}
     >
-      <label className="flex min-w-0 flex-1 cursor-pointer items-center gap-2">
-        <input
-          type="checkbox"
+      <div className="flex min-w-0 flex-1 items-center gap-2">
+        <MotionCheckbox
           checked={task.done}
-          onChange={(e) => onToggle(task.id, e.target.checked)}
-          className="h-4 w-4 accent-[var(--color-accent)]"
+          onCheckedChange={(next) => onToggle(task.id, next)}
+          label={task.title}
+          className="min-w-0 flex-1"
         />
-        <span
-          className={task.done ? "line-through" : ""}
-          style={task.done ? { color: "var(--color-fg-subtle)" } : {}}
-        >
-          {task.title}
-        </span>
         {task.due_date ? (
-          <span className="ml-auto text-xs" style={{ color: "var(--color-fg-subtle)" }}>
+          <span className="ml-auto shrink-0 text-xs" style={{ color: "var(--color-fg-subtle)" }}>
             {task.due_date}
           </span>
         ) : null}
-      </label>
+      </div>
       <button
         type="button"
         disabled={pending}

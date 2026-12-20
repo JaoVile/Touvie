@@ -3,17 +3,14 @@ import { AntesDepois } from "@/components/landing/AntesDepois";
 import { CTA } from "@/components/landing/CTA";
 import { Diferenciais } from "@/components/landing/Diferenciais";
 import { Divider } from "@/components/landing/Divider";
-import { FAQ } from "@/components/landing/FAQ";
 import { Footer } from "@/components/landing/Footer";
 import { Hero } from "@/components/landing/Hero";
 import { Manifesto } from "@/components/landing/Manifesto";
 import { Modulos } from "@/components/landing/Modulos";
-import { Numeros } from "@/components/landing/Numeros";
-import { UmDia } from "@/components/landing/UmDia";
 import type { Metadata } from "next";
 
-const TITLE = "Touvie — seu life OS pessoal";
-const DESCRIPTION = "Rotina, finanças, treino, diário e mais — um sistema que te conhece.";
+const TITLE = "Touvie: rotina, finanças e diário num só lugar";
+const DESCRIPTION = "Rotina, finanças, treino, dieta, notas, leitura e diário no mesmo lugar.";
 
 export const metadata: Metadata = {
   title: TITLE,
@@ -42,26 +39,21 @@ export const metadata: Metadata = {
 
 /**
  * Landing do Touvie (em /landpage; a raiz "/" faz rewrite pra cá quando
- * deslogado). Narrativa completa em scroll:
- * hero → manifesto → antes/depois → módulos → um dia → diferenciais → números
- * → FAQ → CTA → footer, com filetes de ouro marcando a cadência entre capítulos.
+ * deslogado). Narrativa enxuta em scroll:
+ * hero → manifesto → antes/depois → módulos → diferenciais → CTA → footer,
+ * com filetes de ouro marcando a cadência entre capítulos.
  */
 export default function LandingPage() {
   return (
     <main id="top">
       <Hero />
       <Manifesto />
+      <Divider />
       <AntesDepois />
       <Divider />
       <Modulos />
       <Divider />
-      <UmDia />
-      <Divider />
       <Diferenciais />
-      <Divider />
-      <Numeros />
-      <Divider />
-      <FAQ />
       <CTA />
       <Footer />
       <SectionNav />

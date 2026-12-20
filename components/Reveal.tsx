@@ -23,10 +23,10 @@ import {
  * Tune the feel here.
  */
 const CONFIG = {
-  distance: 26, // px the element travels into place
-  duration: 900, // ms — deliberate, like the guide's slow reveals
-  threshold: 0.12, // fraction of the element visible before it triggers
-  rootMargin: "0px 0px -7% 0px", // fire a touch before it is fully on screen
+  distance: 16, // px — curto para nunca gerar sensação de tela vazia
+  duration: 380, // ms — ágil na rolagem rápida
+  threshold: 0.04, // dispara assim que começa a entrar
+  rootMargin: "0px 0px 48px 0px", // prepara um pouco antes de entrar na dobra
 } as const;
 
 type RevealFrom = "up" | "down" | "left" | "right" | "scale";
@@ -72,8 +72,12 @@ export function Reveal({
   useEffect(() => {
     const el = ref.current;
     if (!el) return;
-    // Reduced motion: skip the travel, just be present.
-    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
+    // Reduced motion ou já visível / acima da dobra no mount: mostra sem atraso.
+    const rect = el.getBoundingClientRect();
+    if (
+      window.matchMedia("(prefers-reduced-motion: reduce)").matches ||
+      rect.top < window.innerHeight + 48
+    ) {
       setShown(true);
       return;
     }
@@ -94,7 +98,6 @@ export function Reveal({
     opacity: shown ? 1 : 0,
     transform: shown ? "none" : hiddenTransform(from, distance),
     transition: `opacity ${CONFIG.duration}ms var(--ease-cubic) ${delay}ms, transform ${CONFIG.duration}ms var(--ease-cubic) ${delay}ms`,
-    willChange: "opacity, transform",
     ...style,
   };
 

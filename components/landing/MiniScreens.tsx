@@ -286,7 +286,7 @@ export function MiniDiario() {
 const NOTES = [
   {
     title: "Ideia de produto",
-    body: "Plugar o Vie nos lembretes pra…",
+    body: "Pedir pro Vie criar lembretes…",
     tags: ["vie", "ideias"],
     pin: true,
   },
@@ -501,7 +501,7 @@ export function MiniDieta() {
   );
 }
 
-/* ── Vie — o agente de IA em conversa (a Busca que virou IA) ─────────────── */
+/* ── Vie — o agente de IA em conversa ───────────────────────────────────── */
 export function MiniVie() {
   return (
     <MiniWindow icon={Sparkles} title="Vie">

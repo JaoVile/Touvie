@@ -13,7 +13,12 @@
     "search": "Busca",
     "notifications": "Notifs",
     "config": "Config",
-    "more": "Mais"
+    "more": "Mais",
+    "plan": "Plano",
+    "body": "Corpo",
+    "notebook": "Caderno",
+    "settings": "Ajustes",
+    "notificationsFull": "Notificações"
   },
   "dashboard": {
     "greeting": {
@@ -251,7 +256,7 @@
     },
     "navBar": {
       "title": "Barra de navegação",
-      "description": "Escolha quais 4 módulos ficam na barra de baixo do celular. Os outros continuam no botão \"Mais\", e Config fica sempre à mão.",
+      "description": "Escolha quais 4 pilares ficam na barra de baixo do celular. O restante, Busca e Toube ficam no botão \"Mais\", e Ajustes fica sempre à mão.",
       "counter": "{count} de {total} escolhidos",
       "save": "Salvar barra",
       "saving": "Salvando…",

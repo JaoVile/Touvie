@@ -27,6 +27,7 @@
     "date-fns": "^4.1.0",
     "date-fns-tz": "^3.2.0",
     "lucide-react": "^0.460.0",
+    "motion": "^15.0.3",
     "next": "15.5.15",
     "next-intl": "^4.11.0",
     "pdfjs-dist": "5.4.296",

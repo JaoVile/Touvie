@@ -4,9 +4,9 @@ import { Reveal } from "@/components/Reveal";
 import type { CSSProperties } from "react";
 
 const STATS: { to: number; suffix?: string; label: string }[] = [
-  { to: 8, label: "módulos num só lugar" },
-  { to: 365, label: "dias por ano, te acompanhando" },
-  { to: 100, suffix: "%", label: "seu — privado de verdade" },
+  { to: 6, label: "pilares na navegação" },
+  { to: 8, label: "módulos integrados" },
+  { to: 2, label: "PINs separados no diário" },
 ];
 
 /**
@@ -15,7 +15,7 @@ const STATS: { to: number; suffix?: string; label: string }[] = [
  */
 export function Numeros() {
   return (
-    <section id="numeros" className="py-24 sm:py-28">
+    <section id="numeros" className="py-14 sm:py-16">
       <Reveal>
         <Marquee
           duration={48}
@@ -35,9 +35,9 @@ export function Numeros() {
         </Marquee>
       </Reveal>
 
-      <div className="mx-auto mt-20 grid max-w-5xl grid-cols-1 gap-12 px-6 sm:grid-cols-3">
+      <div className="mx-auto mt-12 grid max-w-5xl grid-cols-1 gap-12 px-6 sm:grid-cols-3">
         {STATS.map((s, i) => (
-          <Reveal key={s.label} delay={i * 120} className="text-center">
+          <Reveal key={s.label} delay={i * 50} className="text-center">
             <p className="display text-hero" style={{ color: "var(--color-fg)" }}>
               <AnimatedCounter to={s.to} suffix={s.suffix} />
             </p>
