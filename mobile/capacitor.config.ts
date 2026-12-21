@@ -7,7 +7,7 @@ const config: CapacitorConfig = {
   appendUserAgent: "TouvieApp",
   backgroundColor: "#08112e",
   server: {
-    url: "https://pop-os.tail8f74d3.ts.net:8443",
+    url: "https://touvie.vercel.app",
     cleartext: false,
   },
   android: {

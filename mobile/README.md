@@ -38,7 +38,7 @@ android/app/build/outputs/apk/debug/app-debug.apk
 
 ## Trocar a URL do servidor (domínio final)
 
-1. Atualize `server.url` em `capacitor.config.ts` (hoje: `https://pop-os.tail8f74d3.ts.net:8443`).
+1. Atualize `server.url` em `capacitor.config.ts` (hoje: `https://touvie.vercel.app`).
 2. Atualize também o `target` e o texto de dica em `www/index.html` (tela de fallback offline).
 3. Rode `npx cap sync android` e gere um novo APK.
 
