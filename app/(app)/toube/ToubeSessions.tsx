@@ -3,17 +3,8 @@
 import { confirmDialog, promptDialog } from "@/components/ConfirmDialog";
 import { VieOrb } from "@/components/VieOrb";
 import { LuminousType } from "@/components/motion";
-import {
-  Dumbbell,
-  MessageSquare,
-  MessageSquarePlus,
-  MessagesSquare,
-  Pencil,
-  Trash2,
-  X,
-} from "lucide-react";
+import { MessageSquare, MessageSquarePlus, MessagesSquare, Pencil, Trash2, X } from "lucide-react";
 import { useTranslations } from "next-intl";
-import Link from "next/link";
 import { useState, useTransition } from "react";
 import { type Message, ToubeConversation } from "./ToubeConversation";
 import { createSession, deleteSession, renameSession } from "./sessions-actions";
@@ -274,15 +265,6 @@ export function ToubeSessions({
               <MessageSquarePlus className="size-4 sm:size-3.5" />
               <span className="hidden sm:inline">{t("newChat")}</span>
             </button>
-            <Link
-              href="/toube/planos"
-              title={t("planosCardTitle")}
-              aria-label={t("planosCardTitle")}
-              className="chip-liquid-glass focus-gold flex size-10 items-center justify-center gap-1.5 rounded-full border text-xs font-semibold text-[#f0e4b0] sm:h-auto sm:w-auto sm:px-3 sm:py-2"
-            >
-              <Dumbbell className="size-3.5" />
-              <span className="hidden sm:inline">{t("plans")}</span>
-            </Link>
           </div>
         </header>
 

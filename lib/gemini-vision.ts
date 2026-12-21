@@ -1,7 +1,6 @@
 // Visão via Gemini (Google AI Studio, free tier). Usada pelo OCR da leitura
 // (`geminiOcr`) e pelo anexo-imagem do Toube (`geminiVision`). A key vive só no
 // servidor (GEMINI_API_KEY, gerada em https://aistudio.google.com/apikey — grátis).
-// Substitui o Z.ai glm-4.5v (pago, exigia saldo → degradava 503). O free tier tem
 // limite de requisições/dia; sem key ou estourando o limite, o chamador degrada (503).
 // Alias que aponta sempre pro flash mais recente utilizável — evita que a
 // integração "apodreça" quando o Google aposenta um modelo pinado (ex.: 2.5-flash

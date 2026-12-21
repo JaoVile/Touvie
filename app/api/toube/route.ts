@@ -166,9 +166,17 @@ export async function POST(req: Request) {
   try {
     turn = await runToubeTurn({ supabase, userId: user.id }, { sessionId });
   } catch (e) {
+    console.error("[api/toube] erro ao responder:", e);
+    const raw = e instanceof Error ? e.message : "";
+    const overloaded =
+      /\b(429|500|502|503|504|1305)\b|rate|overloaded|sobrecarreg|tentativas/i.test(raw);
     return NextResponse.json(
-      { error: e instanceof Error ? e.message : "Erro ao falar com o Toube." },
-      { status: 502 },
+      {
+        error: overloaded
+          ? "O assistente está temporariamente sobrecarregado. Tente novamente em alguns instantes."
+          : "Não consegui falar com o Vie agora. Tente novamente em alguns instantes.",
+      },
+      { status: overloaded ? 503 : 502 },
     );
   }
 

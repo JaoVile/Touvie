@@ -26,7 +26,7 @@ export const TOUBE_VOICES: readonly ToubeVoiceOption[] = [
   // A VOZ DO TOUBE (default e única): identidade própria "Toube" — por baixo é
   // o Hyunsu (Edge) afinado em +8Hz; masculina, jovem, suave, multilíngue
   // (mesma identidade em pt e en pro launch bilíngue). Escolhida em 17/jul.
-  { id: "hyunsu8", label: "Toube", lang: "multi", engine: "edge", credit: "Hyunsu" },
+  { id: "hyunsu8", label: "Vie", lang: "multi", engine: "edge", credit: "Hyunsu" },
 ];
 export type ToubeVoiceId = ToubeVoiceOption["id"];
 

@@ -1,8 +1,8 @@
-import { groqTranscribe } from "@/lib/groq";
+import { geminiTranscribe } from "@/lib/groq";
 import { createClient } from "@/lib/supabase/server";
 import { NextResponse } from "next/server";
 
-// Áudio do chat → texto (Whisper no Groq). O binário é processado e descartado —
+// Áudio do chat → texto (Gemini nativo). O binário é processado e descartado —
 // nada é armazenado; o que persiste é a mensagem que a pessoa revisar e enviar.
 const MAX_BYTES = 8 * 1024 * 1024;
 
@@ -27,7 +27,7 @@ export async function POST(req: Request) {
   }
 
   try {
-    const text = await groqTranscribe(file, file.name || "audio.webm");
+    const text = await geminiTranscribe(file, file.name || "audio.webm");
     if (!text) {
       return NextResponse.json({ error: "Não entendi o áudio — tenta de novo." }, { status: 422 });
     }

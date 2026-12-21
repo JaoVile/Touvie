@@ -4,13 +4,11 @@ import { VieOrb } from "@/components/VieOrb";
 import { LuminousType } from "@/components/motion";
 import { useMotionDisabled } from "@/components/motion/useMotionEnabled";
 import { hapticImpact } from "@/lib/haptics";
-import { EMPTY_PLAN, type Plan } from "@/lib/planos-draft";
 import { DESTRUCTIVE_ACTIONS, type ToubeAction } from "@/lib/toube";
 import { toubeVoice } from "@/lib/toube-voice";
 import {
   ArrowUp,
   Check,
-  Dumbbell,
   Mic,
   Paperclip,
   Pencil,
@@ -26,8 +24,6 @@ import { useRouter } from "next/navigation";
 import type { ClipboardEvent, KeyboardEvent } from "react";
 import { useEffect, useRef, useState } from "react";
 import { executeToubeAction } from "./actions";
-import { PlanPreview } from "./planos/PlanPreview";
-import { criarProgramaCompleto } from "./planos/actions";
 
 type Proposal = {
   action: ToubeAction;
@@ -168,7 +164,7 @@ function doneModule(action: ToubeAction, t: T): string {
 
 /**
  * O miolo do chat do Toube — usado pela página /toube (variant="page") e pelo
- * painel flutuante (variant="panel"). Além do texto: áudio (Whisper → preenche o
+ * painel flutuante (variant="panel"). Além do texto: áudio (Gemini → preenche o
  * campo pra revisar) e anexo (imagem "vista" por visão / PDF / txt → entra como
  * bloco [ANEXO] na próxima mensagem). Ação confirmada → router.refresh() pra
  * página ao lado atualizar ao vivo.
@@ -200,18 +196,6 @@ export function ToubeConversation({
   const [recording, setRecording] = useState(false);
   const [transcribing, setTranscribing] = useState(false);
   const [micOk, setMicOk] = useState(true);
-  // Modo Plano (toggle ao lado dos anexos): a conversa passa a montar um plano
-  // de treino — mesmo cérebro/rascunho da página /toube/planos.
-  const [planMode, setPlanMode] = useState(false);
-  const [plan, setPlan] = useState<Plan | null>(null);
-  const [committing, setCommitting] = useState(false);
-  const [planDone, setPlanDone] = useState<string>();
-  // Histórico SÓ do diálogo do modo Plano (separado da conversa normal do Toube),
-  // pra o construtor lembrar as perguntas/respostas — "quantos dias?" → "4".
-  const [planHistory, setPlanHistory] = useState<{ role: "user" | "assistant"; content: string }[]>(
-    [],
-  );
-  const [loadingPlan, setLoadingPlan] = useState(false); // trava síncrona do toggle
   const [startingRec, setStartingRec] = useState(false); // trava síncrona do mic
   const endRef = useRef<HTMLDivElement>(null);
   const fileRef = useRef<HTMLInputElement>(null);
@@ -220,7 +204,7 @@ export function ToubeConversation({
   const chunksRef = useRef<Blob[]>([]);
   const stopTimerRef = useRef<ReturnType<typeof setTimeout>>(undefined);
 
-  const busy = sending || transcribing || attaching || committing || loadingPlan;
+  const busy = sending || transcribing || attaching;
 
   // Auto-grow do textarea do composer: 1 linha em repouso, cresce com o texto
   // até o teto de 160px (= max-h-40). Overflow fica escondido abaixo do teto —
@@ -254,46 +238,6 @@ export function ToubeConversation({
     setVoiceOn(next);
     // Feedback imediato ao ligar (e destrava o autoplay dentro do gesto do clique).
     if (next) void toubeVoice.speak(t("voiceOnSpoken"));
-  }
-
-  async function togglePlanMode() {
-    if (busy || recording) return;
-    const next = !planMode;
-    setPlanMode(next);
-    if (next) {
-      setPlanHistory([]); // sessão de plano nova começa sem histórico
-      setPlanDone(undefined); // não deixa banner "✓ criado" grudado no plano novo
-    }
-    if (next && plan === null) {
-      setLoadingPlan(true);
-      try {
-        const res = await fetch("/api/toube/planos");
-        const data = await res.json();
-        setPlan(res.ok && data.plan ? data.plan : EMPTY_PLAN);
-      } catch {
-        setPlan(EMPTY_PLAN);
-      } finally {
-        setLoadingPlan(false);
-      }
-    }
-  }
-
-  async function commitPlan() {
-    if (busy) return;
-    setCommitting(true);
-    setError(undefined);
-    try {
-      const res = await criarProgramaCompleto();
-      if (res.error) throw new Error(res.error);
-      setPlanDone(t("planCreated"));
-      setPlan(EMPTY_PLAN); // o rascunho fechou; o próximo começa do zero
-      setPlanHistory([]);
-      router.refresh();
-    } catch (e) {
-      setError(e instanceof Error ? e.message : t("errProgram"));
-    } finally {
-      setCommitting(false);
-    }
   }
 
   useEffect(() => {
@@ -345,33 +289,6 @@ export function ToubeConversation({
     hapticImpact("light");
     toubeVoice.prime(); // acorda o áudio já no envio — a fala entra sem engasgo
     try {
-      if (planMode) {
-        // URL sozinha vira FONTE (YouTube/link → transcript/texto); o resto vai
-        // pro chat do plano. O anexo já chega como texto dentro da mensagem.
-        const isUrl = /^https?:\/\/\S+$/.test(typed) && !attachment;
-        const res = await fetch(isUrl ? "/api/toube/planos/fonte" : "/api/toube/planos", {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify(
-            isUrl ? { url: typed } : { message: text, history: planHistory.slice(-24) },
-          ),
-        });
-        const data = await res.json();
-        if (!res.ok) throw new Error(data.error ?? t("errPlan"));
-        setPlan(data.plan);
-        setPlanDone(undefined);
-        setMessages((m) => [
-          ...m,
-          { role: "assistant", content: data.reply, created_at: new Date().toISOString() },
-        ]);
-        toubeVoice.speak(data.reply);
-        setPlanHistory((h) => [
-          ...h,
-          { role: "user", content: text },
-          { role: "assistant", content: data.reply },
-        ]);
-        return;
-      }
       const res = await fetch("/api/toube", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
@@ -408,7 +325,7 @@ export function ToubeConversation({
   }
 
   function startEdit(i: number) {
-    if (busy || recording || planMode) return;
+    if (busy || recording) return;
     setEditingIdx(i);
     setEditText(messages[i]?.content ?? "");
   }
@@ -455,7 +372,7 @@ export function ToubeConversation({
   /** Regenera a última resposta: o servidor apaga a dele e gera outra no lugar. */
   async function regenerate() {
     const last = messages[messages.length - 1];
-    if (!last || last.role !== "assistant" || busy || recording || planMode) return;
+    if (!last || last.role !== "assistant" || busy || recording) return;
     setError(undefined);
     setSending(true);
     toubeVoice.prime();
@@ -514,7 +431,7 @@ export function ToubeConversation({
     }
   }
 
-  // ─── Áudio: grava → Whisper → preenche o campo (a pessoa revisa e envia) ───
+  // ─── Áudio: grava → Gemini → preenche o campo (a pessoa revisa e envia) ───
   async function startRecording() {
     if (busy || recording || startingRec) return;
     setStartingRec(true); // trava síncrona: 2 cliques rápidos não abrem 2 streams
@@ -631,26 +548,6 @@ export function ToubeConversation({
         >
           <Paperclip className="size-4" />
         </button>
-        <button
-          type="button"
-          onClick={togglePlanMode}
-          disabled={busy || recording}
-          title={planMode ? t("tPlanOn") : t("tPlanOff")}
-          aria-label={planMode ? t("tPlanOn") : t("tPlanOff")}
-          aria-pressed={planMode}
-          className="focus-gold flex size-9 shrink-0 items-center justify-center rounded-full transition-all hover:bg-white/10 disabled:opacity-40"
-          style={
-            planMode
-              ? {
-                  color: "#0c1730",
-                  background: "linear-gradient(135deg, #fff6d6 0%, #e2d08f 100%)",
-                  boxShadow: "inset 0 1px 0 rgb(255 255 248 / 0.62)",
-                }
-              : { color: "rgb(236 242 255 / 0.78)" }
-          }
-        >
-          <Dumbbell className="size-4" />
-        </button>
         <input
           ref={fileRef}
           type="file"
@@ -672,11 +569,9 @@ export function ToubeConversation({
                 ? t("phTranscribing")
                 : attaching
                   ? t("phAttaching")
-                  : planMode
-                    ? t("phPlan")
-                    : isPanel
-                      ? t("phPanel")
-                      : t("phPage")
+                  : isPanel
+                    ? t("phPanel")
+                    : t("phPage")
           }
           className="max-h-40 min-w-0 flex-1 resize-none overflow-y-hidden bg-transparent px-1 py-2 text-base leading-5 text-[#f8fafc] outline-none placeholder:whitespace-nowrap placeholder:text-[rgb(226_234_250_/_0.62)] sm:px-2 sm:text-sm"
         />
@@ -829,7 +724,7 @@ export function ToubeConversation({
                       m.role === "user" ? "self-end" : "self-start"
                     }`}
                   >
-                    {m.role === "user" && m.id && !planMode ? (
+                    {m.role === "user" && m.id ? (
                       <button
                         type="button"
                         onClick={() => startEdit(i)}
@@ -945,7 +840,7 @@ export function ToubeConversation({
                   );
                 })}
 
-                {i === messages.length - 1 && m.role === "assistant" && !sending && !planMode ? (
+                {i === messages.length - 1 && m.role === "assistant" && !sending ? (
                   <button
                     type="button"
                     onClick={regenerate}
@@ -1011,41 +906,6 @@ export function ToubeConversation({
         </p>
       ) : null}
 
-      {planMode ? (
-        <div
-          className={`vie-proposal-card rounded-2xl border p-2.5 ${
-            isPanel ? "mb-1" : "mx-3 mb-1 sm:mx-5"
-          }`}
-          style={{ borderColor: "rgb(248 214 114 / 0.45)" }}
-        >
-          <div className="flex items-center justify-between gap-2 px-1 pb-1.5">
-            <span className="flex items-center gap-1.5 text-xs font-semibold text-[#f0e4b0]">
-              <Dumbbell className="size-3.5" />
-              {t("planTitle")}
-            </span>
-            {plan?.days.length ? (
-              <button
-                type="button"
-                onClick={commitPlan}
-                disabled={busy}
-                className="focus-gold rounded-full px-3 py-1 text-xs font-semibold text-[#fffdf7] disabled:opacity-50"
-                style={{ background: "linear-gradient(135deg, #e2d08f 0%, #5f501e 100%)" }}
-              >
-                {committing ? t("planCreating") : t("planCreate")}
-              </button>
-            ) : null}
-          </div>
-          <div className="max-h-56 overflow-y-auto">
-            {plan === null ? (
-              <p className="p-3 text-xs text-[rgb(232_238_252_/_0.78)]">{t("planLoading")}</p>
-            ) : (
-              <PlanPreview plan={plan} />
-            )}
-          </div>
-          {planDone ? <p className="px-1 pt-1 text-xs text-[#86efac]">{planDone}</p> : null}
-        </div>
-      ) : null}
-
       {attachment ? (
         <div
           className={`chip-liquid-glass flex w-fit items-center gap-2 rounded-full border px-3 py-1 text-xs text-[#f8fafc] ${
@@ -1069,7 +929,7 @@ export function ToubeConversation({
         </div>
       ) : null}
 
-      {!planMode && !sending && messages.length <= 2 ? (
+      {!sending && messages.length <= 2 ? (
         <div
           className={`flex flex-wrap items-center gap-2 ${
             isPanel ? "px-1 pb-1.5" : "px-3 pb-2 sm:px-5"

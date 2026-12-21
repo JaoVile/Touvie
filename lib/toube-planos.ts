@@ -1,4 +1,4 @@
-import { groqChat } from "./groq";
+import { geminiChat } from "./groq";
 import { PLAN_TOOL_NAMES, type Plan, describePlanForModel } from "./planos-draft";
 import type { ChatMessage, ToubeLocale } from "./toube";
 
@@ -7,7 +7,7 @@ export type PlanosResult = {
   mutations: { tool: string; args: Record<string, unknown> }[];
 };
 
-const PLANOS_SYSTEM = `Você é o Toube montando um PLANO DE TREINO com a pessoa, dentro do Touvie. Fala PT-BR natural e direto.
+const PLANOS_SYSTEM = `Você é o Vie montando um PLANO DE TREINO com a pessoa, dentro do Touvie. Fala PT-BR natural e direto.
 
 COMO VOCÊ TRABALHA:
 - Você mantém um RASCUNHO do plano (mostrado abaixo, com índices [dia N] e [ex M]).
@@ -192,7 +192,7 @@ export async function planosReply(
     ? `${describePlanForModel(plan)}\n\nFONTE (base pro plano — resuma e monte):\n${sourceText.slice(0, 12000)}`
     : describePlanForModel(plan);
 
-  const data = await groqChat({
+  const data = await geminiChat({
     tools: TOOLS,
     tool_choice: "auto",
     temperature: 0.6,

@@ -1,4 +1,4 @@
-import { groqChat } from "@/lib/groq";
+import { geminiChat } from "@/lib/groq";
 import { createClient } from "@/lib/supabase/server";
 import { NextResponse } from "next/server";
 
@@ -38,21 +38,21 @@ export async function POST(req: Request) {
 
   let answer = "";
   try {
-    const res = await groqChat({
+    const res = await geminiChat({
       temperature: 0.3,
       max_tokens: 700,
       messages: [
         {
           role: "system",
           content:
-            "Você é o Toube, assistente de leitura. Responde direto, em português, em markdown simples.",
+            "Você é o Vie, assistente de leitura. Responde direto, em português, em markdown simples.",
         },
         { role: "user", content: `${instruction}\n\n--- PÁGINA ---\n${text}` },
       ],
     });
     answer = res.choices?.[0]?.message?.content?.trim() ?? "";
   } catch {
-    return NextResponse.json({ error: "O Toube está fora do ar agora." }, { status: 503 });
+    return NextResponse.json({ error: "O Vie está fora do ar agora." }, { status: 503 });
   }
   if (!answer) return NextResponse.json({ error: "sem resposta" }, { status: 502 });
   return NextResponse.json({ answer });

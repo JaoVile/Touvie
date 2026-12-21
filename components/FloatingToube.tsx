@@ -6,10 +6,9 @@ import { confirmDialog } from "@/components/ConfirmDialog";
 import { VieOrb } from "@/components/VieOrb";
 import { MotionIcon, useMotionDisabled } from "@/components/motion";
 import { hapticImpact } from "@/lib/haptics";
-import { Dumbbell, MessageSquarePlus, MessagesSquare, Sparkles, Trash2, X } from "lucide-react";
+import { MessageSquarePlus, MessagesSquare, Sparkles, Trash2, X } from "lucide-react";
 import { useTranslations } from "next-intl";
 import dynamic from "next/dynamic";
-import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 
@@ -222,19 +221,6 @@ export function FloatingToube() {
               <MessagesSquare className="size-3.5 sm:size-3" />
               <span className="hidden sm:inline">{t("chats")}</span>
             </button>
-            <Link
-              href="/toube/planos"
-              onClick={closePanel}
-              title={t("plans")}
-              aria-label={t("plans")}
-              className="chip-liquid-glass focus-gold flex min-h-10 min-w-10 items-center justify-center gap-1 rounded-full border px-2.5 py-1 text-xs font-medium sm:min-h-0 sm:min-w-0"
-              style={{
-                color: "var(--color-accent)",
-              }}
-            >
-              <Dumbbell className="size-3.5 sm:size-3" />
-              <span className="hidden sm:inline">{t("plans")}</span>
-            </Link>
             <button
               type="button"
               onClick={closePanel}

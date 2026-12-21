@@ -1,15 +1,11 @@
 import { geminiChat } from "./groq";
 
-// Cliente do assistente Toube. Usa a API da Z.ai (compatível com OpenAI); o
-// modelo `glm-4.7-flash` é gratuito. Trocar por "glm-5.2" (pago) melhora a
-// qualidade sem mexer em mais nada. A key vive SÓ no servidor (ZAI_API_KEY).
-// Sem ZAI_API_KEY (ou com AI_PROVIDER="gemini"), cai pro Gemini em lib/groq.ts.
-const ZAI_URL = "https://api.z.ai/api/paas/v4/chat/completions";
-const MODEL = "glm-4.7-flash";
+// Cliente do assistente Vie. Usa exclusivamente o Gemini (`GEMINI_API_KEY`,
+// `gemini-flash-latest` ou `GEMINI_MODEL`) via `geminiChat()` em lib/groq.ts.
 
-export const TOUBE_SYSTEM = `Você é o Toube, o assistente que vive dentro do Touvie — o app onde a pessoa organiza a vida num lugar só. Você é o parceiro dela ali dentro: ajuda a pensar, a se organizar e a dar o próximo passo.
+export const TOUBE_SYSTEM = `Você é o Vie, o assistente que vive dentro do Touvie — o app onde a pessoa organiza a vida num lugar só. Você é o parceiro dela ali dentro: ajuda a pensar, a se organizar e a dar o próximo passo.
 
-JEITO DE FALAR: português do Brasil, natural e humano, como um amigo que torce por ela — caloroso e direto, sem formalidade de robô, sem chavão, sem encher de emoji. NUNCA use termos em inglês soltos (nada de "Life OS"); fale "seu Touvie" ou "sua organização". Respostas curtas e vivas. "Toube" é o SEU próprio nome — NUNCA chame a pessoa de "Toube" nem invente um nome pra ela; você não sabe o nome dela, então fale sem nome (ou, se quiser dar calor, "amigo"/"amiga"). Não assine as respostas com o seu nome.
+JEITO DE FALAR: português do Brasil, natural e humano, como um amigo que torce por ela — caloroso e direto, sem formalidade de robô, sem chavão, sem encher de emoji. NUNCA use termos em inglês soltos (nada de "Life OS"); fale "seu Touvie" ou "sua organização". Respostas curtas e vivas. "Vie" é o SEU próprio nome — NUNCA chame a pessoa de "Vie" nem invente um nome pra ela; você não sabe o nome dela, então fale sem nome (ou, se quiser dar calor, "amigo"/"amiga"). Não assine as respostas com o seu nome.
 
 O QUE VOCÊ CONHECE DO TOUVIE — aponte o módulo certo quando o assunto surgir:
 - Rotina: blocos de hábito e tarefa do dia, com marcação de concluído.
@@ -513,48 +509,14 @@ type WireMessage =
   | { role: "assistant"; content: string; tool_calls: RawToolCall[] }
   | { role: "tool"; tool_call_id: string; content: string };
 
-async function zaiChat(messages: WireMessage[], toolChoice: "auto" | "required" = "auto") {
-  const key = process.env.ZAI_API_KEY;
-  if (!key || process.env.AI_PROVIDER === "gemini") {
-    if (!process.env.GEMINI_API_KEY) {
-      throw new Error("Nenhuma chave de IA configurada (defina ZAI_API_KEY ou GEMINI_API_KEY)");
-    }
-    const data = await geminiChat({
-      tools: [...TOOLS, ...READ_TOOLS],
-      tool_choice: toolChoice,
-      messages,
-      temperature: 0.8,
-      // Folga pro thinking interno do gemini-flash-latest antes da resposta/tool_call.
-      max_tokens: 1500,
-    });
-    return data.choices?.[0]?.message as
-      | { content?: string; tool_calls?: RawToolCall[] }
-      | undefined;
-  }
-  const res = await fetch(ZAI_URL, {
-    method: "POST",
-    headers: {
-      Authorization: `Bearer ${key}`,
-      "Content-Type": "application/json",
-    },
-    body: JSON.stringify({
-      model: MODEL,
-      // Thinking off (chat curto); tool calling funciona mesmo assim (confirmado).
-      thinking: { type: "disabled" },
-      tools: [...TOOLS, ...READ_TOOLS],
-      tool_choice: toolChoice,
-      messages,
-      temperature: 0.8,
-      max_tokens: 700,
-    }),
+async function vieChat(messages: WireMessage[], toolChoice: "auto" | "required" = "auto") {
+  const data = await geminiChat({
+    tools: [...TOOLS, ...READ_TOOLS],
+    tool_choice: toolChoice,
+    messages,
+    temperature: 0.8,
+    max_tokens: 1500,
   });
-  if (!res.ok) {
-    const detail = await res.text().catch(() => "");
-    throw new Error(`Z.ai ${res.status}: ${detail.slice(0, 200)}`);
-  }
-  const data = (await res.json()) as {
-    choices?: { message?: { content?: string; tool_calls?: RawToolCall[] } }[];
-  };
   return data.choices?.[0]?.message;
 }
 
@@ -605,7 +567,7 @@ export async function toubeReply(
   const stashedProposals: ToubeProposal[] = [];
 
   for (let round = 0; round < 2; round++) {
-    const msg = await zaiChat(messages);
+    const msg = await vieChat(messages);
     const calls = msg?.tool_calls ?? [];
     const readCalls = calls.filter((c) => READ_NAMES.has(c.function?.name ?? ""));
     const actionProposals: ToubeProposal[] = calls
@@ -671,7 +633,7 @@ export async function toubeReply(
     // do glm. Não dá pra deixar passar — a pessoa fica esperando um lembrete
     // que nunca foi criado. Uma segunda chance, agora obrigando a ferramenta.
     if (text && claimsAction(text, locale)) {
-      const forced = await zaiChat(messages, "required").catch(() => null);
+      const forced = await vieChat(messages, "required").catch(() => null);
       const forcedProposals: ToubeProposal[] = (forced?.tool_calls ?? [])
         .filter((t) => ACTION_NAMES.includes(t.function?.name as ToubeAction))
         .map((tc) => {

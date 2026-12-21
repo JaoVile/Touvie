@@ -56,7 +56,7 @@ export async function POST(req: Request) {
     );
   } catch (e) {
     return NextResponse.json(
-      { error: e instanceof Error ? e.message : "Erro ao falar com o Toube Planos." },
+      { error: e instanceof Error ? e.message : "Erro ao falar com o Vie Planos." },
       { status: 502 },
     );
   }
