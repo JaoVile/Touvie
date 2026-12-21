@@ -2,6 +2,7 @@
 
 import type { Message } from "@/app/(app)/toube/ToubeConversation";
 import { createSession, deleteSession } from "@/app/(app)/toube/sessions-actions";
+import { confirmDialog } from "@/components/ConfirmDialog";
 import { VieOrb } from "@/components/VieOrb";
 import { MotionIcon, useMotionDisabled } from "@/components/motion";
 import { hapticImpact } from "@/lib/haptics";
@@ -150,7 +151,12 @@ export function FloatingToube() {
   }
 
   async function removeSession(id: string) {
-    if (!confirm(t("deleteThisChatConfirm"))) return;
+    const ok = await confirmDialog({
+      title: t("deleteChatTitle"),
+      message: t("deleteThisChatConfirm"),
+      confirmLabel: t("deleteChatTitle"),
+    });
+    if (!ok) return;
     await deleteSession(id);
     setSessions((s) => s.filter((x) => x.id !== id));
     if (id === sessionId) await loadSession(); // caiu a ativa → recarrega a atual

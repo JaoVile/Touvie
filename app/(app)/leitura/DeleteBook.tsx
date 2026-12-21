@@ -1,5 +1,6 @@
 "use client";
 
+import { confirmDialog } from "@/components/ConfirmDialog";
 import { Trash2 } from "lucide-react";
 import { useTransition } from "react";
 import { deleteBook } from "./actions";
@@ -12,8 +13,15 @@ export function DeleteBook({ id, title }: { id: string; title: string }) {
       type="button"
       aria-label={`Excluir ${title || "livro"}`}
       disabled={pending}
-      onClick={() => {
-        if (!window.confirm(`Excluir "${title || "este livro"}"? Não dá pra desfazer.`)) return;
+      onClick={async () => {
+        if (
+          !(await confirmDialog({
+            title: "Excluir livro",
+            message: `Excluir "${title || "este livro"}"? Não dá pra desfazer.`,
+            confirmLabel: "Excluir",
+          }))
+        )
+          return;
         startTransition(() => {
           void deleteBook(id);
         });

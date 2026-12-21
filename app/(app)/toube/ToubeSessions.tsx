@@ -1,5 +1,6 @@
 "use client";
 
+import { confirmDialog, promptDialog } from "@/components/ConfirmDialog";
 import { VieOrb } from "@/components/VieOrb";
 import { LuminousType } from "@/components/motion";
 import {
@@ -80,8 +81,14 @@ export function ToubeSessions({
     }
   }
 
-  function rename(s: Session) {
-    const novo = prompt(t("renamePrompt"), s.title ?? "")?.trim();
+  async function rename(s: Session) {
+    const novo = (
+      await promptDialog({
+        title: t("renameTitle"),
+        message: t("renamePrompt"),
+        defaultValue: s.title ?? "",
+      })
+    )?.trim();
     if (!novo) return;
     setSessions((list) => list.map((x) => (x.id === s.id ? { ...x, title: novo } : x)));
     start(() => {
@@ -89,8 +96,13 @@ export function ToubeSessions({
     });
   }
 
-  function remove(s: Session) {
-    if (!confirm(t("deleteChatConfirm", { title: s.title ?? t("untitled") }))) return;
+  async function remove(s: Session) {
+    const ok = await confirmDialog({
+      title: t("deleteChatTitle"),
+      message: t("deleteChatConfirm", { title: s.title ?? t("untitled") }),
+      confirmLabel: t("deleteChatTitle"),
+    });
+    if (!ok) return;
     const rest = sessions.filter((x) => x.id !== s.id);
     setSessions(rest);
     start(() => {

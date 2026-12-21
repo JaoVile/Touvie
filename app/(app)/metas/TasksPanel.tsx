@@ -1,6 +1,8 @@
 "use client";
 
+import { confirmDialog } from "@/components/ConfirmDialog";
 import { DatePicker } from "@/components/DatePicker";
+import { Select } from "@/components/Select";
 import { MotionAccordion, MotionCheckbox } from "@/components/motion";
 import { Trash2 } from "lucide-react";
 import { useOptimistic, useState, useTransition } from "react";
@@ -113,8 +115,8 @@ function TaskRow({
       <button
         type="button"
         disabled={pending}
-        onClick={() => {
-          if (!confirm("Apagar?")) return;
+        onClick={async () => {
+          if (!(await confirmDialog({ title: "Apagar tarefa", message: "Apagar?" }))) return;
           start(() => deleteTask(task.id));
         }}
         className="row-action is-del shrink-0"
@@ -151,14 +153,20 @@ function TaskForm({ goals, onDone }: { goals: Goal[]; onDone: () => void }) {
       />
       <div className="grid grid-cols-2 gap-2 text-xs">
         <DatePicker name="due_date" compact />
-        <select name="goal_id" defaultValue="" className={inputCls} style={inputStyle}>
+        <Select
+          aria-label="Meta vinculada"
+          name="goal_id"
+          defaultValue=""
+          className={inputCls}
+          style={inputStyle}
+        >
           <option value="">(sem meta)</option>
           {activeGoals.map((g) => (
             <option key={g.id} value={g.id}>
               {g.title}
             </option>
           ))}
-        </select>
+        </Select>
       </div>
       {err ? <p style={{ color: "var(--color-danger)" }}>{err}</p> : null}
       <button

@@ -1,6 +1,8 @@
 "use client";
 
+import { confirmDialog } from "@/components/ConfirmDialog";
 import { DatePicker } from "@/components/DatePicker";
+import { Select } from "@/components/Select";
 import { formatBRL } from "@/lib/utils";
 import { CheckSquare, Square } from "lucide-react";
 import { useOptimistic, useState, useTransition } from "react";
@@ -215,8 +217,14 @@ export function ContasTab({ bills, categories, today }: Props) {
                   <button
                     type="button"
                     disabled={pending}
-                    onClick={() => {
-                      if (!confirm("Apagar conta?")) return;
+                    onClick={async () => {
+                      if (
+                        !(await confirmDialog({
+                          title: "Apagar conta",
+                          message: "Apagar conta?",
+                        }))
+                      )
+                        return;
                       start(() => deleteBill(b.id));
                     }}
                     className="rounded px-2 py-1 text-xs"
@@ -383,7 +391,7 @@ function BillForm({
           >
             Categoria
           </label>
-          <select
+          <Select
             aria-label="Categoria da conta"
             id="bill-category"
             name="category_id"
@@ -397,7 +405,7 @@ function BillForm({
                 {c.emoji} {c.name}
               </option>
             ))}
-          </select>
+          </Select>
         </div>
         <div>
           <label
@@ -407,7 +415,7 @@ function BillForm({
           >
             Recorrência
           </label>
-          <select
+          <Select
             aria-label="Recorrência"
             id="bill-recurrence"
             name="recurrence_rule"
@@ -417,7 +425,7 @@ function BillForm({
           >
             <option value="">Única</option>
             <option value="monthly">Mensal</option>
-          </select>
+          </Select>
         </div>
         <div className="col-span-2">
           <label

@@ -1,5 +1,6 @@
 "use client";
 
+import { Select } from "@/components/Select";
 import { type ReminderSchedule, describeSchedule } from "@/lib/reminders";
 import { BellPlus, CalendarDays, Clock, type LucideIcon, Repeat, Send, Trash2 } from "lucide-react";
 import { type CSSProperties, useEffect, useState, useTransition } from "react";
@@ -295,7 +296,8 @@ export function ReminderComposer({
             style={{ color: "var(--color-fg-muted)" }}
           >
             <span>a cada</span>
-            <select
+            <Select
+              aria-label="Intervalo em horas"
               value={everyHours}
               onChange={(e) => setEveryHours(Number(e.target.value))}
               className={inputCls}
@@ -306,7 +308,7 @@ export function ReminderComposer({
                   {h}h
                 </option>
               ))}
-            </select>
+            </Select>
             <span>das</span>
             <input
               type="time"

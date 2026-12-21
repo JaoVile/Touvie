@@ -1,5 +1,6 @@
 "use client";
 
+import { confirmDialog } from "@/components/ConfirmDialog";
 import { AnimatedList, AnimatedListItem, MotionCheckbox } from "@/components/motion";
 import { hapticImpact } from "@/lib/haptics";
 import type { SyncWindowOptions } from "@/lib/local-notifications";
@@ -140,8 +141,14 @@ export function DailyList({ blocks, completedToday, streaks, todayISO, windowFil
                     <button
                       type="button"
                       disabled={pending}
-                      onClick={() => {
-                        if (!confirm("Apagar esse bloco?")) return;
+                      onClick={async () => {
+                        if (
+                          !(await confirmDialog({
+                            title: "Apagar bloco",
+                            message: "Apagar esse bloco?",
+                          }))
+                        )
+                          return;
                         start(() => deleteDailyBlock(b.id));
                       }}
                       className="rounded px-2 py-1 text-xs"

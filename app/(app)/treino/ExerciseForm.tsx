@@ -1,5 +1,6 @@
 "use client";
 
+import { Select } from "@/components/Select";
 import { MUSCLE_GROUPS } from "@/lib/workout";
 import { useState, useTransition } from "react";
 import { saveExercise } from "./actions";
@@ -45,7 +46,7 @@ export function ExerciseForm({ defaultValues, onDone }: Props) {
         className={inputCls}
         style={inputStyle}
       />
-      <select
+      <Select
         aria-label="Grupo muscular"
         name="muscle_group"
         defaultValue={defaultValues.muscle_group ?? ""}
@@ -58,7 +59,7 @@ export function ExerciseForm({ defaultValues, onDone }: Props) {
             {g}
           </option>
         ))}
-      </select>
+      </Select>
       <input
         type="text"
         name="notes"

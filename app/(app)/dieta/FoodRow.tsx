@@ -1,5 +1,6 @@
 "use client";
 
+import { confirmDialog } from "@/components/ConfirmDialog";
 import { useState, useTransition } from "react";
 import { deleteFood } from "./actions";
 
@@ -18,8 +19,9 @@ export function FoodRow({ food }: { food: Food }) {
   const [pending, start] = useTransition();
   const [error, setError] = useState<string>();
 
-  function remove() {
-    if (!confirm(`Apagar "${food.name}"?`)) return;
+  async function remove() {
+    if (!(await confirmDialog({ title: "Apagar alimento", message: `Apagar "${food.name}"?` })))
+      return;
     setError(undefined);
     start(async () => {
       const res = await deleteFood(food.id);

@@ -1,5 +1,6 @@
 "use client";
 
+import { confirmDialog } from "@/components/ConfirmDialog";
 import { formatBRL } from "@/lib/utils";
 import { useMemo, useState, useTransition } from "react";
 import { type LedgerItem, TransactionRow } from "./TransactionRow";
@@ -61,9 +62,15 @@ export function SelectableLedger({
     return v;
   }, [allItems, selected]);
 
-  function removeSelected() {
+  async function removeSelected() {
     if (!selected.size || pending) return;
-    if (!confirm(`Apagar ${selected.size} lançamento(s)? Não dá pra desfazer.`)) return;
+    if (
+      !(await confirmDialog({
+        title: "Apagar lançamentos",
+        message: `Apagar ${selected.size} lançamento(s)? Não dá pra desfazer.`,
+      }))
+    )
+      return;
     setError(undefined);
     start(async () => {
       const res = await deleteTransactions([...selected]);

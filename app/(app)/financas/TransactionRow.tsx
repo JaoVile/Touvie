@@ -1,5 +1,6 @@
 "use client";
 
+import { confirmDialog } from "@/components/ConfirmDialog";
 import { formatBRL } from "@/lib/utils";
 import { Pencil, TrendingDown, TrendingUp } from "lucide-react";
 import { useState, useTransition } from "react";
@@ -34,8 +35,14 @@ export function TransactionRow({
   const [pending, start] = useTransition();
   const [editing, setEditing] = useState(false);
 
-  function remove() {
-    if (!confirm("Apagar este lançamento?")) return;
+  async function remove() {
+    if (
+      !(await confirmDialog({
+        title: "Apagar lançamento",
+        message: "Apagar este lançamento?",
+      }))
+    )
+      return;
     start(async () => {
       await deleteTransaction(item.id);
     });

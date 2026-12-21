@@ -1,5 +1,6 @@
 "use client";
 
+import { confirmDialog } from "@/components/ConfirmDialog";
 import { TimePicker } from "@/components/TimePicker";
 import { GlassCard } from "@/components/glass/GlassCard";
 import { Plus, X } from "lucide-react";
@@ -93,8 +94,8 @@ function WeeklyRow({ block }: { block: Block }) {
       <button
         type="button"
         disabled={pending}
-        onClick={() => {
-          if (!confirm("Apagar?")) return;
+        onClick={async () => {
+          if (!(await confirmDialog({ title: "Apagar item", message: "Apagar?" }))) return;
           start(() => deleteWeeklyBlock(block.id));
         }}
         className="text-xs"

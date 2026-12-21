@@ -1,5 +1,6 @@
 "use client";
 
+import { confirmDialog } from "@/components/ConfirmDialog";
 import { DatePicker } from "@/components/DatePicker";
 import { MotionAccordion } from "@/components/motion";
 import { Check, Pencil, Trash2 } from "lucide-react";
@@ -170,8 +171,8 @@ function GoalRow({
           <button
             type="button"
             disabled={pending}
-            onClick={() => {
-              if (!confirm("Apagar meta?")) return;
+            onClick={async () => {
+              if (!(await confirmDialog({ title: "Apagar meta", message: "Apagar meta?" }))) return;
               start(() => deleteGoal(goal.id));
             }}
             className="row-action is-del"

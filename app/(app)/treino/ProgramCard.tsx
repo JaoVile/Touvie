@@ -1,5 +1,7 @@
 "use client";
 
+import { confirmDialog } from "@/components/ConfirmDialog";
+import { Select } from "@/components/Select";
 import { WEEKDAY_SHORT } from "@/lib/workout";
 import { Pencil } from "lucide-react";
 import { useState, useTransition } from "react";
@@ -57,11 +59,12 @@ export function ProgramCard({ program, days, exByDay, exercises }: Props) {
     });
   }
 
-  function remove() {
+  async function remove() {
     if (
-      !confirm(
-        `Apagar "${program.name}"? Sessões antigas mantêm o nome do dia mas perdem o vínculo.`,
-      )
+      !(await confirmDialog({
+        title: "Apagar programa",
+        message: `Apagar "${program.name}"? Sessões antigas mantêm o nome do dia mas perdem o vínculo.`,
+      }))
     )
       return;
     start(async () => {
@@ -180,8 +183,9 @@ function DayRow({
   const [open, setOpen] = useState(false);
   const [pending, start] = useTransition();
 
-  function remove() {
-    if (!confirm(`Apagar dia "${day.name}"?`)) return;
+  async function remove() {
+    if (!(await confirmDialog({ title: "Apagar dia", message: `Apagar dia "${day.name}"?` })))
+      return;
     start(async () => {
       await deleteProgramDay(day.id);
     });
@@ -244,14 +248,20 @@ function DayForm({ programId }: { programId: string }) {
   return (
     <form action={submit} className="grid grid-cols-[80px_1fr_auto] gap-1.5 text-xs">
       <input type="hidden" name="program_id" value={programId} />
-      <select name="weekday" defaultValue="1" className={inputCls} style={inputStyle}>
+      <Select
+        aria-label="Dia da semana"
+        name="weekday"
+        defaultValue="1"
+        className={inputCls}
+        style={inputStyle}
+      >
         {WEEKDAY_SHORT.map((label, i) => (
           // biome-ignore lint/suspicious/noArrayIndexKey: dias da semana em ordem fixa, o índice É o valor (weekday 0–6)
           <option key={i} value={i}>
             {label}
           </option>
         ))}
-      </select>
+      </Select>
       <input
         type="text"
         name="name"

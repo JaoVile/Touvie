@@ -1,5 +1,6 @@
 "use client";
 
+import { Select } from "@/components/Select";
 import { useRef, useState, useTransition } from "react";
 import { saveCategory } from "./actions";
 
@@ -37,7 +38,7 @@ export function CategoryForm() {
           className={inputCls}
           style={inputStyle}
         />
-        <select
+        <Select
           aria-label="Tipo da categoria"
           name="kind"
           defaultValue="expense"
@@ -46,7 +47,7 @@ export function CategoryForm() {
         >
           <option value="expense">Despesa</option>
           <option value="income">Receita</option>
-        </select>
+        </Select>
       </div>
       <label className="flex items-center gap-2 text-xs" style={{ color: "var(--color-fg-muted)" }}>
         Cor:

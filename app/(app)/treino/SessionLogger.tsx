@@ -1,5 +1,7 @@
 "use client";
 
+import { confirmDialog } from "@/components/ConfirmDialog";
+import { Select } from "@/components/Select";
 import { GlassCard } from "@/components/glass/GlassCard";
 import { estimate1RM, formatRepsTarget, formatSet, totalVolume } from "@/lib/workout";
 import { Check } from "lucide-react";
@@ -122,9 +124,11 @@ export function SessionLogger({
 
   async function endSession() {
     if (
-      !confirm(
-        "Encerrar e apagar a sessão de hoje? Os logs também serão apagados.\nUse só se quiser começar do zero.",
-      )
+      !(await confirmDialog({
+        title: "Apagar sessão de hoje",
+        message:
+          "Encerrar e apagar a sessão de hoje? Os logs também serão apagados.\nUse só se quiser começar do zero.",
+      }))
     )
       return;
     await deleteSession(sessionId);
@@ -132,7 +136,16 @@ export function SessionLogger({
   }
 
   async function finish() {
-    if (totalSets === 0 && !confirm("Concluir sem nenhuma série registrada?")) return;
+    if (
+      totalSets === 0 &&
+      !(await confirmDialog({
+        title: "Concluir treino",
+        message: "Concluir sem nenhuma série registrada?",
+        confirmLabel: "Concluir",
+        tone: "default",
+      }))
+    )
+      return;
     setBusy(true);
     await completeSession(sessionId);
     setBusy(false);
@@ -318,7 +331,8 @@ function ExercisePicker({
 }) {
   return (
     <div className="flex gap-2">
-      <select
+      <Select
+        aria-label="Exercício do catálogo"
         value={value}
         onChange={(e) => onChange(e.target.value)}
         className="flex-1 rounded-lg border px-3 py-2 text-sm outline-none"
@@ -335,7 +349,7 @@ function ExercisePicker({
             {c.muscle_group ? ` (${c.muscle_group})` : ""}
           </option>
         ))}
-      </select>
+      </Select>
       <button
         type="button"
         onClick={() => onAdd(value)}

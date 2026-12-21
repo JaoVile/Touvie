@@ -1,5 +1,6 @@
 "use client";
 
+import { Select } from "@/components/Select";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { useTransition } from "react";
 
@@ -87,7 +88,7 @@ export function LancamentosFilters({
 
       <div className="h-5 w-px" style={{ background: "var(--color-border)" }} />
 
-      <select
+      <Select
         aria-label="Filtrar por tipo"
         value={filters.kind ?? ""}
         onChange={(e) => update({ kind: e.target.value || null })}
@@ -97,9 +98,9 @@ export function LancamentosFilters({
         <option value="">Tipo</option>
         <option value="expense">Despesas</option>
         <option value="income">Receitas</option>
-      </select>
+      </Select>
 
-      <select
+      <Select
         aria-label="Filtrar por categoria"
         value={filters.categoryId ?? ""}
         onChange={(e) => update({ cat: e.target.value || null })}
@@ -113,7 +114,7 @@ export function LancamentosFilters({
             {c.name}
           </option>
         ))}
-      </select>
+      </Select>
 
       <input
         type="search"

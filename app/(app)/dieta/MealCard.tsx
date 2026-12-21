@@ -1,5 +1,7 @@
 "use client";
 
+import { confirmDialog } from "@/components/ConfirmDialog";
+import { Select } from "@/components/Select";
 import { GlassCard } from "@/components/glass/GlassCard";
 import { type Macros, ZERO_MACROS, formatGrams, sumMacros } from "@/lib/diet";
 import {
@@ -95,9 +97,15 @@ export function MealCard({ mealType, label, mealId, mealNotes, items, occurredOn
     });
   }
 
-  function clearMeal() {
+  async function clearMeal() {
     if (!mealId) return;
-    if (!confirm(`Apagar tudo de ${label.toLowerCase()}?`)) return;
+    if (
+      !(await confirmDialog({
+        title: "Apagar refeição",
+        message: `Apagar tudo de ${label.toLowerCase()}?`,
+      }))
+    )
+      return;
     start(async () => {
       await deleteMeal(mealId);
     });
@@ -152,7 +160,8 @@ export function MealCard({ mealType, label, mealId, mealNotes, items, occurredOn
 
       {adding ? (
         <div className="grid grid-cols-[1fr_80px_auto_auto] gap-1.5 text-xs">
-          <select
+          <Select
+            aria-label="Alimento"
             value={foodId}
             onChange={(e) => pickFood(e.target.value)}
             className={inputCls}
@@ -164,7 +173,7 @@ export function MealCard({ mealType, label, mealId, mealNotes, items, occurredOn
                 {f.name}
               </option>
             ))}
-          </select>
+          </Select>
           <input
             type="number"
             inputMode="decimal"

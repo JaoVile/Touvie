@@ -1,6 +1,7 @@
 "use client";
 
 import { DatePicker } from "@/components/DatePicker";
+import { Select } from "@/components/Select";
 import { type LucideIcon, TrendingDown, TrendingUp } from "lucide-react";
 import { useState, useTransition } from "react";
 import { saveTransaction } from "./actions";
@@ -101,7 +102,7 @@ export function TransactionForm({ categories, defaultValues, onDone }: Props) {
         <DatePicker name="occurred_on" defaultValue={defaultValues?.occurred_on ?? today} />
       </div>
 
-      <select
+      <Select
         aria-label="Categoria"
         name="category_id"
         defaultValue={defaultValues?.category_id ?? ""}
@@ -116,7 +117,7 @@ export function TransactionForm({ categories, defaultValues, onDone }: Props) {
             {c.name}
           </option>
         ))}
-      </select>
+      </Select>
 
       <input
         type="text"

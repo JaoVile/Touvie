@@ -1,5 +1,6 @@
 "use client";
 
+import { confirmDialog } from "@/components/ConfirmDialog";
 import { Check, Copy } from "lucide-react";
 import { useState, useTransition } from "react";
 import { connectTelegram, disconnectTelegram, sendTelegramTest } from "./actions";
@@ -64,8 +65,15 @@ export function TelegramSection({ chatId }: Props) {
     });
   }
 
-  function disconnect() {
-    if (!confirm("Desconectar o bot? Você não recebe mais lembretes.")) return;
+  async function disconnect() {
+    if (
+      !(await confirmDialog({
+        title: "Desconectar Telegram",
+        message: "Desconectar o bot? Você não recebe mais lembretes.",
+        confirmLabel: "Desconectar",
+      }))
+    )
+      return;
     clear();
     start(async () => {
       const res = await disconnectTelegram();

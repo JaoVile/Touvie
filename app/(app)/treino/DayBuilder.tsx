@@ -1,5 +1,6 @@
 "use client";
 
+import { Select } from "@/components/Select";
 import { formatRepsTarget } from "@/lib/workout";
 import { useState, useTransition } from "react";
 import { removeDayExercise, reorderDayExercise, saveDayExercise } from "./actions";
@@ -127,7 +128,8 @@ export function DayBuilder({ dayId, dayExercises, exercises }: Props) {
         </p>
       ) : (
         <div className="grid grid-cols-[1fr_44px_44px_44px_auto] gap-1 pt-1">
-          <select
+          <Select
+            aria-label="Exercício"
             value={pickerId}
             onChange={(e) => setPickerId(e.target.value)}
             className={inputCls}
@@ -139,7 +141,7 @@ export function DayBuilder({ dayId, dayExercises, exercises }: Props) {
                 {e.name}
               </option>
             ))}
-          </select>
+          </Select>
           <input
             type="number"
             min="1"

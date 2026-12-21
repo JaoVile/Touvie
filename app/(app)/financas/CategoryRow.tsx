@@ -1,5 +1,6 @@
 "use client";
 
+import { confirmDialog } from "@/components/ConfirmDialog";
 import { useTransition } from "react";
 import { archiveCategory } from "./actions";
 
@@ -15,8 +16,15 @@ interface Props {
 export function CategoryRow({ category }: Props) {
   const [pending, start] = useTransition();
 
-  function remove() {
-    if (!confirm(`Arquivar "${category.name}"? Lançamentos antigos mantêm a categoria.`)) return;
+  async function remove() {
+    if (
+      !(await confirmDialog({
+        title: "Arquivar categoria",
+        message: `Arquivar "${category.name}"? Lançamentos antigos mantêm a categoria.`,
+        confirmLabel: "Arquivar",
+      }))
+    )
+      return;
     start(async () => {
       await archiveCategory(category.id);
     });

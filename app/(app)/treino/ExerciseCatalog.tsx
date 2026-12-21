@@ -1,5 +1,7 @@
 "use client";
 
+import { confirmDialog } from "@/components/ConfirmDialog";
+import { Select } from "@/components/Select";
 import { MUSCLE_GROUPS } from "@/lib/workout";
 import { Pencil } from "lucide-react";
 import { useRef, useState, useTransition } from "react";
@@ -31,8 +33,8 @@ export function ExerciseCatalog({ exercises }: Props) {
     });
   }
 
-  function remove(id: string, name: string) {
-    if (!confirm(`Apagar "${name}"?`)) return;
+  async function remove(id: string, name: string) {
+    if (!(await confirmDialog({ title: "Apagar exercício", message: `Apagar "${name}"?` }))) return;
     setError(undefined);
     start(async () => {
       const res = await deleteExercise(id);
@@ -94,14 +96,20 @@ export function ExerciseCatalog({ exercises }: Props) {
           className={inputCls}
           style={inputStyle}
         />
-        <select name="muscle_group" defaultValue="" className={inputCls} style={inputStyle}>
+        <Select
+          aria-label="Grupo muscular"
+          name="muscle_group"
+          defaultValue=""
+          className={inputCls}
+          style={inputStyle}
+        >
           <option value="">— grupo —</option>
           {MUSCLE_GROUPS.map((g) => (
             <option key={g} value={g}>
               {g}
             </option>
           ))}
-        </select>
+        </Select>
         <button
           type="submit"
           disabled={pending}

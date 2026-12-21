@@ -1,5 +1,7 @@
 "use client";
 
+import { confirmDialog } from "@/components/ConfirmDialog";
+import { Select } from "@/components/Select";
 import { formatBRL } from "@/lib/utils";
 import { AlertTriangle, Zap } from "lucide-react";
 import { useState, useTransition } from "react";
@@ -118,8 +120,14 @@ export function CaixinhasTab({ envelopes, categories, currentMonth }: Props) {
                     <button
                       type="button"
                       disabled={pending}
-                      onClick={() => {
-                        if (!confirm("Apagar caixinha?")) return;
+                      onClick={async () => {
+                        if (
+                          !(await confirmDialog({
+                            title: "Apagar caixinha",
+                            message: "Apagar caixinha?",
+                          }))
+                        )
+                          return;
                         start(() => deleteEnvelope(e.id));
                       }}
                       className="rounded px-1.5 py-0.5 text-xs"
@@ -302,7 +310,7 @@ function EnvelopeForm({
           >
             Categoria
           </label>
-          <select
+          <Select
             aria-label="Categoria da caixinha"
             id="envelope-category"
             name="category_id"
@@ -318,7 +326,7 @@ function EnvelopeForm({
                   {c.emoji} {c.name}
                 </option>
               ))}
-          </select>
+          </Select>
         </div>
         <input type="hidden" name="month" value={envelope?.month ?? currentMonth} />
       </div>

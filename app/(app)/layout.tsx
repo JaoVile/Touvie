@@ -1,4 +1,5 @@
 import { AmbientAura } from "@/components/AmbientAura";
+import { ConfirmProvider } from "@/components/ConfirmDialog";
 import { FloatingToube } from "@/components/FloatingToube";
 import { InstallPrompt } from "@/components/InstallPrompt";
 import { MobileHeader } from "@/components/MobileHeader";
@@ -70,6 +71,7 @@ export default async function AppLayout({ children }: { children: ReactNode }) {
       </div>
       <FloatingToube />
       <InstallPrompt />
+      <ConfirmProvider />
     </div>
   );
 }

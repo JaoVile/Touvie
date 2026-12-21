@@ -1,5 +1,6 @@
 "use client";
 
+import { confirmDialog } from "@/components/ConfirmDialog";
 import { Pencil, Scale } from "lucide-react";
 import { useState, useTransition } from "react";
 import { MeasurementForm } from "./MeasurementForm";
@@ -21,8 +22,9 @@ export function MeasurementRow({ m }: { m: Measurement }) {
   const [pending, start] = useTransition();
   const [editing, setEditing] = useState(false);
 
-  function remove() {
-    if (!confirm("Apagar este registro?")) return;
+  async function remove() {
+    if (!(await confirmDialog({ title: "Apagar registro", message: "Apagar este registro?" })))
+      return;
     start(async () => {
       await deleteMeasurement(m.id);
     });

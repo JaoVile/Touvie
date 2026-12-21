@@ -1,5 +1,6 @@
 "use client";
 
+import { confirmDialog } from "@/components/ConfirmDialog";
 import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 import { deleteNote, saveNote, togglePin } from "../actions";
@@ -69,7 +70,13 @@ export function NoteEditor({ note }: { note: Note }) {
   }
 
   async function handleDelete() {
-    if (!confirm("Apagar esta nota permanentemente?")) return;
+    if (
+      !(await confirmDialog({
+        title: "Apagar nota",
+        message: "Apagar esta nota permanentemente?",
+      }))
+    )
+      return;
     await deleteNote(note.id);
   }
 
