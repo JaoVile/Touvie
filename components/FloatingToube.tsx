@@ -3,13 +3,14 @@
 import type { Message } from "@/app/(app)/toube/ToubeConversation";
 import { createSession, deleteSession } from "@/app/(app)/toube/sessions-actions";
 import { VieOrb } from "@/components/VieOrb";
-import { MotionIcon } from "@/components/motion";
+import { MotionIcon, useMotionDisabled } from "@/components/motion";
+import { hapticImpact } from "@/lib/haptics";
 import { Dumbbell, MessageSquarePlus, MessagesSquare, Sparkles, Trash2, X } from "lucide-react";
 import { useTranslations } from "next-intl";
 import dynamic from "next/dynamic";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 
 // O miolo do chat (ToubeConversation, ~918 linhas + libs do Toube) só monta quando
 // o painel abre no clique — que já dispara fetch. Carregar sob demanda tira todo
@@ -39,6 +40,45 @@ export function FloatingToube() {
   const [view, setView] = useState<"chat" | "list">("chat");
   const [sessions, setSessions] = useState<SessionLite[]>([]);
   const [vieTyping, setVieTyping] = useState(false);
+  const [orbCompact, setOrbCompact] = useState(false);
+  const motionDisabled = useMotionDisabled();
+  const lastScrollY = useRef(0);
+  const expandTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+
+  useEffect(() => {
+    if (open) return;
+    if (motionDisabled) {
+      setOrbCompact(false);
+      return;
+    }
+    let raf = 0;
+    const onScroll = () => {
+      if (raf) return;
+      raf = requestAnimationFrame(() => {
+        raf = 0;
+        const y = window.scrollY;
+        const delta = y - lastScrollY.current;
+        lastScrollY.current = y;
+        if (y <= 32 || delta < -6) {
+          setOrbCompact(false);
+          if (expandTimer.current) clearTimeout(expandTimer.current);
+          return;
+        }
+        if (delta > 6 && y > 36) {
+          setOrbCompact(true);
+          if (expandTimer.current) clearTimeout(expandTimer.current);
+          expandTimer.current = setTimeout(() => setOrbCompact(false), 950);
+        }
+      });
+    };
+    lastScrollY.current = window.scrollY;
+    window.addEventListener("scroll", onScroll, { passive: true });
+    return () => {
+      window.removeEventListener("scroll", onScroll);
+      if (raf) cancelAnimationFrame(raf);
+      if (expandTimer.current) clearTimeout(expandTimer.current);
+    };
+  }, [open, motionDisabled]);
 
   // Oculta em /toube, /toube/* e /diario (não em rotas futuras tipo /toubeXYZ).
   if (
@@ -51,6 +91,7 @@ export function FloatingToube() {
   }
 
   async function openPanel() {
+    hapticImpact("light");
     setOpen(true);
     if (messages !== null) return; // histórico já carregado nesta sessão
     try {
@@ -123,7 +164,11 @@ export function FloatingToube() {
           onClick={openPanel}
           title={t("openPanel")}
           aria-label={t("openPanel")}
-          className="toube-orb focus-gold fixed right-[max(0.875rem,env(safe-area-inset-right))] bottom-[calc(4.65rem+env(safe-area-inset-bottom))] z-40 flex size-11 items-center justify-center overflow-hidden rounded-full md:hidden"
+          className={`toube-orb focus-gold fixed right-[max(0.875rem,env(safe-area-inset-right))] bottom-[calc(4.65rem+env(safe-area-inset-bottom))] z-40 flex size-11 items-center justify-center overflow-hidden rounded-full md:hidden ${
+            orbCompact
+              ? "translate-y-2 scale-[0.76] opacity-55"
+              : "translate-y-0 scale-100 opacity-100"
+          }`}
         >
           <span aria-hidden="true" className="toube-orb__layer toube-orb__layer--a" />
           <span aria-hidden="true" className="toube-orb__layer toube-orb__layer--b" />

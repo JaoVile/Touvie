@@ -3,6 +3,7 @@
 import { VieOrb } from "@/components/VieOrb";
 import { LuminousType } from "@/components/motion";
 import { useMotionDisabled } from "@/components/motion/useMotionEnabled";
+import { hapticImpact } from "@/lib/haptics";
 import { EMPTY_PLAN, type Plan } from "@/lib/planos-draft";
 import { DESTRUCTIVE_ACTIONS, type ToubeAction } from "@/lib/toube";
 import { toubeVoice } from "@/lib/toube-voice";
@@ -341,6 +342,7 @@ export function ToubeConversation({
       { role: "user", content: text, created_at: new Date().toISOString() },
     ]);
     setSending(true);
+    hapticImpact("light");
     toubeVoice.prime(); // acorda o áudio já no envio — a fala entra sem engasgo
     try {
       if (planMode) {

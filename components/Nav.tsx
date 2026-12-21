@@ -6,6 +6,7 @@ import {
   type MotionIconPreset,
   useMotionDisabled,
 } from "@/components/motion";
+import { hapticImpact } from "@/lib/haptics";
 import {
   NAV_CONFIG,
   NAV_EXTRA,
@@ -239,7 +240,10 @@ export function Nav({ primary }: { primary?: string[] | null }) {
                   <li key={link.href}>
                     <Link
                       href={link.href}
-                      onClick={() => setMoreOpen(false)}
+                      onClick={() => {
+                        hapticImpact("light");
+                        setMoreOpen(false);
+                      }}
                       aria-current={active ? "page" : undefined}
                       className={cn(
                         "flex flex-col items-center justify-center gap-1 rounded-xl px-1 py-3 text-[11px] font-medium transition",
@@ -267,7 +271,10 @@ export function Nav({ primary }: { primary?: string[] | null }) {
               <li key={link.href} className="flex flex-1">
                 <Link
                   href={link.href}
-                  onClick={() => setMoreOpen(false)}
+                  onClick={() => {
+                    hapticImpact("light");
+                    setMoreOpen(false);
+                  }}
                   aria-current={active ? "page" : undefined}
                   className={mobileItemCls(active)}
                 >
@@ -288,7 +295,10 @@ export function Nav({ primary }: { primary?: string[] | null }) {
           <li className="flex flex-1">
             <button
               type="button"
-              onClick={() => setMoreOpen((v) => !v)}
+              onClick={() => {
+                hapticImpact("light");
+                setMoreOpen((v) => !v);
+              }}
               aria-expanded={moreOpen}
               className={mobileItemCls(moreActive || moreOpen)}
             >

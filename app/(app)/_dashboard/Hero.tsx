@@ -10,7 +10,7 @@ export function Hero({ heroName, stats, now }: { heroName: string; stats: Stat[]
   return (
     <ScrollFade>
       <Reveal>
-        <header className="mb-5 flex flex-col gap-4 md:mb-6 md:flex-row md:items-end md:justify-between md:gap-6">
+        <header className="mb-3.5 flex flex-col gap-3 md:mb-6 md:flex-row md:items-end md:justify-between md:gap-6">
           <div className="min-w-0">
             <p
               className="text-[11px] font-medium uppercase tracking-[0.14em]"
@@ -22,7 +22,7 @@ export function Hero({ heroName, stats, now }: { heroName: string; stats: Stat[]
               </span>
               <span className="normal-case first-letter:uppercase">{formatDateBRT(now)}</span>
             </p>
-            <h1 className="display mt-1.5 text-[1.875rem] leading-[1.08] tracking-tight md:text-[2.25rem]">
+            <h1 className="display mt-1 text-[1.75rem] leading-[1.08] tracking-tight md:mt-1.5 md:text-[2.25rem]">
               <LuminousType className="display-i">{heroName}</LuminousType>
             </h1>
           </div>

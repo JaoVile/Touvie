@@ -1,6 +1,7 @@
 import { AmbientAura } from "@/components/AmbientAura";
 import { FloatingToube } from "@/components/FloatingToube";
 import { InstallPrompt } from "@/components/InstallPrompt";
+import { MobileHeader } from "@/components/MobileHeader";
 import { Nav } from "@/components/Nav";
 import { PillarNav } from "@/components/PillarNav";
 import { ScrollProgress } from "@/components/ScrollProgress";
@@ -61,7 +62,8 @@ export default async function AppLayout({ children }: { children: ReactNode }) {
       <ScrollProgress />
       <Nav primary={navPrimary} />
       <div className="min-w-0 flex-1">
-        <main className="mx-auto w-full max-w-6xl pt-[max(0.75rem,env(safe-area-inset-top))] pr-[max(0.75rem,env(safe-area-inset-right))] pb-[calc(4.75rem+env(safe-area-inset-bottom))] pl-[max(0.75rem,env(safe-area-inset-left))] md:px-6 md:py-6 lg:px-10 lg:py-8">
+        <MobileHeader />
+        <main className="mx-auto w-full max-w-6xl pt-1.5 pr-[max(0.75rem,env(safe-area-inset-right))] pb-[calc(4.75rem+env(safe-area-inset-bottom))] pl-[max(0.75rem,env(safe-area-inset-left))] md:px-6 md:py-6 lg:px-10 lg:py-8">
           <PillarNav />
           {children}
         </main>

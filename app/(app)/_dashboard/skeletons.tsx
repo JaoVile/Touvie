@@ -130,7 +130,7 @@ export function FinanceSkeleton() {
  */
 export function HeroSkeleton() {
   return (
-    <header className="mb-5 flex animate-pulse flex-col gap-4 md:mb-6 md:flex-row md:items-end md:justify-between md:gap-6">
+    <header className="mb-3.5 flex animate-pulse flex-col gap-3 md:mb-6 md:flex-row md:items-end md:justify-between md:gap-6">
       <div className="space-y-2">
         <div className="h-3 w-48 rounded" style={{ background: "var(--color-border)" }} />
         <div className="h-9 w-44 rounded-lg" style={{ background: "var(--color-card)" }} />
