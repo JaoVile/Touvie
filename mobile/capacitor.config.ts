@@ -9,6 +9,7 @@ const config: CapacitorConfig = {
   server: {
     url: "https://touvie.vercel.app",
     cleartext: false,
+    errorPath: "index.html",
   },
   android: {
     backgroundColor: "#08112e",
@@ -26,6 +27,7 @@ const config: CapacitorConfig = {
       backgroundColor: "#08112e",
     },
     LocalNotifications: {
+      smallIcon: "ic_stat_touvie",
       iconColor: "#d4a22a",
     },
   },
