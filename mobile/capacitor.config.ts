@@ -21,6 +21,7 @@ const config: CapacitorConfig = {
       launchAutoHide: true,
     },
     StatusBar: {
+      overlaysWebView: false,
       style: "DARK",
       backgroundColor: "#08112e",
     },
