@@ -1,6 +1,11 @@
 import { todayBRT, todayBRTISO, tomorrowBRTISO } from "@/lib/datetime";
 import { logEvent } from "@/lib/logger";
 import { CRON_FALLBACK } from "@/lib/notification-defaults";
+import {
+  checkNotificationDelivery,
+  getNowBRTMinutes,
+  parseNotifyPreferences,
+} from "@/lib/notifications/preferences";
 import { renderTemplate } from "@/lib/notifications/render";
 import { MORNING_VARS, buildContext } from "@/lib/notifications/variables";
 import { notifyUser } from "@/lib/notify";
@@ -42,7 +47,9 @@ export async function GET(req: Request) {
     .from("profiles")
     // SEM `.not("telegram_chat_id", ...)`: quem usa só push também precisa
     // aparecer aqui, senão a notificação própria nunca sai.
-    .select("id, notify_push, notify_telegram")
+    .select(
+      "id, notify_push, notify_telegram, notify_window_enabled, notify_window_start, notify_window_end, notify_categories",
+    )
     .or("notify_push.eq.true,notify_telegram.eq.true");
 
   // Consulta que falha deixava `profiles` null e a rodada respondia
@@ -62,9 +69,18 @@ export async function GET(req: Request) {
     return NextResponse.json({ ok: true, sent: 0, reason: "no_subscribers" });
   }
 
+  const nowMin = getNowBRTMinutes();
   let sent = 0;
+  let skippedWindow = 0;
+  let skippedCategory = 0;
   let firstText: string | undefined;
   for (const p of profiles) {
+    const check = checkNotificationDelivery(parseNotifyPreferences(p), "morning", nowMin);
+    if (!check.allowed) {
+      if (check.reason === "outside_window") skippedWindow += 1;
+      else skippedCategory += 1;
+      continue;
+    }
     const ctx = buildContext(admin, p.id, today, tomorrow, weekday);
     const text = await renderTemplate(template, ctx, MORNING_VARS);
     if (!text) continue;
@@ -82,10 +98,16 @@ export async function GET(req: Request) {
     userId: profiles[0]?.id ?? null,
     eventType: "cron",
     source: "cron/daily-reminders",
-    status: sent > 0 ? "success" : "warning",
-    messagePreview: firstText,
-    metadata: { sent, profiles: profiles.length },
+    status: sent > 0 || skippedWindow > 0 || skippedCategory > 0 ? "success" : "warning",
+    messagePreview:
+      firstText ??
+      (skippedWindow > 0
+        ? "Silenciado fora da janela de horário."
+        : skippedCategory > 0
+          ? "Categoria desativada pelo usuário."
+          : undefined),
+    metadata: { sent, skippedWindow, skippedCategory, profiles: profiles.length },
   });
 
-  return NextResponse.json({ ok: true, sent });
+  return NextResponse.json({ ok: true, sent, skippedWindow, skippedCategory });
 }

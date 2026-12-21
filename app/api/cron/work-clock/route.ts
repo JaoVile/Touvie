@@ -1,5 +1,10 @@
 import { logEvent } from "@/lib/logger";
 import { WORK_CLOCK_FALLBACK } from "@/lib/notification-defaults";
+import {
+  checkNotificationDelivery,
+  getNowBRTMinutes,
+  parseNotifyPreferences,
+} from "@/lib/notifications/preferences";
 import { notifyUser } from "@/lib/notify";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { NextResponse } from "next/server";
@@ -31,7 +36,8 @@ export async function GET(req: Request) {
     .eq("key", `work-clock:${type}`)
     .maybeSingle();
 
-  const text = tpl?.is_active ? tpl.content : (WORK_CLOCK_FALLBACK[type] ?? "");
+  const text =
+    tpl?.is_active === false ? null : (tpl?.content ?? WORK_CLOCK_FALLBACK[type] ?? null);
   if (!text) {
     return NextResponse.json({ ok: true, sent: 0, reason: "template_inactive" });
   }
@@ -40,7 +46,9 @@ export async function GET(req: Request) {
     .from("profiles")
     // SEM `.not("telegram_chat_id", ...)`: quem usa só push também precisa
     // aparecer aqui, senão a notificação própria nunca sai.
-    .select("id, notify_push, notify_telegram")
+    .select(
+      "id, notify_push, notify_telegram, notify_window_enabled, notify_window_start, notify_window_end, notify_categories",
+    )
     .or("notify_push.eq.true,notify_telegram.eq.true");
 
   // Consulta que falha deixava `profiles` null e a rodada respondia
@@ -60,8 +68,17 @@ export async function GET(req: Request) {
     return NextResponse.json({ ok: true, sent: 0, reason: "no_subscribers" });
   }
 
+  const nowMin = getNowBRTMinutes();
   let sent = 0;
+  let skippedWindow = 0;
+  let skippedCategory = 0;
   for (const p of profiles) {
+    const check = checkNotificationDelivery(parseNotifyPreferences(p), "work_clock", nowMin);
+    if (!check.allowed) {
+      if (check.reason === "outside_window") skippedWindow += 1;
+      else skippedCategory += 1;
+      continue;
+    }
     try {
       const r = await notifyUser(admin, p.id, { text, url: "/rotina" });
       // `sent` passa a contar entrega REAL (algum canal recebeu), não tentativa.
@@ -75,10 +92,17 @@ export async function GET(req: Request) {
     userId: profiles[0]?.id ?? null,
     eventType: "cron",
     source: "cron/work-clock",
-    status: sent > 0 ? "success" : "warning",
-    messagePreview: text,
-    metadata: { sent, type, profiles: profiles.length },
+    status: sent > 0 || skippedWindow > 0 || skippedCategory > 0 ? "success" : "warning",
+    messagePreview:
+      sent > 0
+        ? text
+        : skippedWindow > 0
+          ? "Silenciado fora da janela de horário."
+          : skippedCategory > 0
+            ? "Categoria desativada pelo usuário."
+            : text,
+    metadata: { sent, skippedWindow, skippedCategory, type, profiles: profiles.length },
   });
 
-  return NextResponse.json({ ok: true, sent, type });
+  return NextResponse.json({ ok: true, sent, skippedWindow, skippedCategory, type });
 }

@@ -392,6 +392,7 @@ export async function savePushSubscription(sub: {
     .single();
   if (error) return { error: error.message };
   revalidatePath("/config");
+  revalidatePath("/notificacoes");
   return { ok: true, id: data.id };
 }
 
@@ -411,6 +412,7 @@ export async function removePushSubscription(
     .eq("user_id", user.id); // defesa em profundidade além do RLS
   if (error) return { error: error.message };
   revalidatePath("/config");
+  revalidatePath("/notificacoes");
   return { ok: true };
 }
 
@@ -430,6 +432,7 @@ export async function updateNotifyChannels(
     .eq("id", user.id);
   if (error) return { error: error.message };
   revalidatePath("/config");
+  revalidatePath("/notificacoes");
   return { ok: true };
 }
 

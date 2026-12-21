@@ -3,12 +3,22 @@
 import { hapticImpact } from "@/lib/haptics";
 import {
   type RoutineNotificationBlock,
+  type SyncWindowOptions,
   syncRoutineLocalNotifications,
 } from "@/lib/local-notifications";
 import { Bell, BellRing } from "lucide-react";
+import Link from "next/link";
 import { useState } from "react";
 
-export function RoutineRemindersButton({ blocks }: { blocks: RoutineNotificationBlock[] }) {
+export function RoutineRemindersButton({
+  blocks,
+  windowFilter,
+  hideSettingsLink = false,
+}: {
+  blocks: RoutineNotificationBlock[];
+  windowFilter?: SyncWindowOptions;
+  hideSettingsLink?: boolean;
+}) {
   const [busy, setBusy] = useState(false);
   const [status, setStatus] = useState<{ tone: "ok" | "info"; text: string } | null>(null);
 
@@ -17,7 +27,7 @@ export function RoutineRemindersButton({ blocks }: { blocks: RoutineNotification
     hapticImpact("light");
     setBusy(true);
     setStatus(null);
-    const result = await syncRoutineLocalNotifications(blocks);
+    const result = await syncRoutineLocalNotifications(blocks, windowFilter);
     setStatus({ tone: result.ok ? "ok" : "info", text: result.message });
     setBusy(false);
   }
@@ -39,17 +49,26 @@ export function RoutineRemindersButton({ blocks }: { blocks: RoutineNotification
           <span>{busy ? "Ativando…" : "Ativar lembretes no celular"}</span>
         </button>
 
-        {status ? (
-          <output
-            className="text-xs"
-            style={{
-              color: status.tone === "ok" ? "var(--color-success)" : "var(--color-fg-muted)",
-            }}
+        {!hideSettingsLink ? (
+          <Link
+            href="/notificacoes"
+            className="focus-gold text-xs font-medium text-[#f0e4b0] hover:underline"
           >
-            {status.text}
-          </output>
+            Configurar notificações →
+          </Link>
         ) : null}
       </div>
+
+      {status ? (
+        <output
+          className="mt-2 block text-xs"
+          style={{
+            color: status.tone === "ok" ? "var(--color-success)" : "var(--color-fg-muted)",
+          }}
+        >
+          {status.text}
+        </output>
+      ) : null}
     </div>
   );
 }

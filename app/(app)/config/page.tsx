@@ -387,6 +387,18 @@ export default async function ConfigPage(props: {
                       initialPush={profile?.notify_push ?? true}
                       initialTelegram={profile?.notify_telegram ?? true}
                     />
+                    <div
+                      className="mt-4 border-t pt-3"
+                      style={{ borderColor: "var(--color-border)" }}
+                    >
+                      <a
+                        href="/notificacoes"
+                        className="focus-gold inline-flex items-center gap-1.5 text-xs font-semibold hover:underline"
+                        style={{ color: "var(--color-accent)" }}
+                      >
+                        Abrir aba Notificações (janela 07:00–19:00 e categorias) →
+                      </a>
+                    </div>
                   </FoldCard>
                 </Reveal>
 

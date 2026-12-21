@@ -1,12 +1,19 @@
 "use client";
 
 import { getCapacitorBridge, isNativeCapacitor } from "@/lib/haptics";
+import { hhmmToMinutes, isMinutesInWindow } from "@/lib/notifications/preferences";
 
 export interface RoutineNotificationBlock {
   id: string;
   time_slot: string;
   title: string;
   emoji?: string | null;
+}
+
+export interface SyncWindowOptions {
+  enabled: boolean;
+  start: string;
+  end: string;
 }
 
 const CHANNEL_ID = "touvie-rotina";
@@ -73,7 +80,8 @@ export async function requestRoutineNotificationPermission(): Promise<{
 
 export async function syncRoutineLocalNotifications(
   blocks: RoutineNotificationBlock[],
-): Promise<{ ok: boolean; count: number; message: string }> {
+  windowOpts?: SyncWindowOptions,
+): Promise<{ ok: boolean; count: number; skipped?: number; message: string }> {
   const perm = await requestRoutineNotificationPermission();
   if (!perm.supported || !perm.granted) {
     return {
@@ -113,11 +121,19 @@ export async function syncRoutineLocalNotifications(
       }
     }
 
+    let skipped = 0;
     const notifications = blocks
       .map((block) => {
         const parsed = parseTimeSlot(block.time_slot);
         if (!parsed) return null;
         const label = block.time_slot.slice(0, 5);
+        if (
+          windowOpts?.enabled &&
+          !isMinutesInWindow(hhmmToMinutes(label), windowOpts.start, windowOpts.end)
+        ) {
+          skipped += 1;
+          return null;
+        }
         return {
           id: hashToNotificationId(block.id),
           title: `${block.emoji ? `${block.emoji} ` : ""}${block.title}`,
@@ -136,15 +152,24 @@ export async function syncRoutineLocalNotifications(
       return {
         ok: true,
         count: 0,
-        message: "Nenhum bloco com horário válido para agendar.",
+        skipped,
+        message:
+          skipped > 0
+            ? `Nenhum bloco dentro da janela ${windowOpts?.start}–${windowOpts?.end}.`
+            : "Nenhum bloco com horário válido para agendar.",
       };
     }
 
     await plugin.schedule({ notifications });
+    const skipNote =
+      skipped > 0
+        ? ` (${skipped} fora de ${windowOpts?.start}–${windowOpts?.end} silenciado${skipped === 1 ? "" : "s"})`
+        : "";
     return {
       ok: true,
       count: notifications.length,
-      message: `${notifications.length} lembrete${notifications.length === 1 ? "" : "s"} ativo${notifications.length === 1 ? "" : "s"} no celular.`,
+      skipped,
+      message: `${notifications.length} lembrete${notifications.length === 1 ? "" : "s"} ativo${notifications.length === 1 ? "" : "s"} no celular${skipNote}.`,
     };
   } catch {
     return {

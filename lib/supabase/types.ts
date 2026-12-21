@@ -49,6 +49,11 @@ export type Database = {
         notify_push: boolean;
         /** Migration 0041. */
         notify_telegram: boolean;
+        /** Migration 0042. Janela ativa de notificações (BRT). */
+        notify_window_enabled: boolean;
+        notify_window_start: string;
+        notify_window_end: string;
+        notify_categories: Json;
         created_at: Timestamptz;
         updated_at: Timestamptz;
       }>;

@@ -2,6 +2,7 @@
 
 import { AnimatedList, AnimatedListItem, MotionCheckbox } from "@/components/motion";
 import { hapticImpact } from "@/lib/haptics";
+import type { SyncWindowOptions } from "@/lib/local-notifications";
 import { useOptimistic, useState, useTransition } from "react";
 import { DailyForm } from "./DailyForm";
 import { RoutineRemindersButton } from "./RoutineRemindersButton";
@@ -20,9 +21,10 @@ interface Props {
   completedToday: string[];
   streaks: Record<string, number>;
   todayISO: string;
+  windowFilter?: SyncWindowOptions;
 }
 
-export function DailyList({ blocks, completedToday, streaks, todayISO }: Props) {
+export function DailyList({ blocks, completedToday, streaks, todayISO, windowFilter }: Props) {
   const [editing, setEditing] = useState<string | null>(null);
   const [pending, start] = useTransition();
   // Estado OTIMISTA derivado do servidor (`completedToday`) + toggles pendentes.
@@ -53,7 +55,7 @@ export function DailyList({ blocks, completedToday, streaks, todayISO }: Props) 
         <p className="text-sm" style={{ color: "var(--color-fg-muted)" }}>
           Nenhum bloco ainda — adiciona o primeiro ao lado.
         </p>
-        <RoutineRemindersButton blocks={blocks} />
+        <RoutineRemindersButton blocks={blocks} windowFilter={windowFilter} />
       </>
     );
   }

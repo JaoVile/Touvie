@@ -3,6 +3,7 @@ import { CardHead } from "@/components/glass/CardHead";
 import { FoldCard } from "@/components/glass/FoldCard";
 import { GradientHeader } from "@/components/glass/GradientHeader";
 import { addDaysISO, todayBRTISO } from "@/lib/datetime";
+import { parseNotifyPreferences } from "@/lib/notifications/preferences";
 import { getUserClaims } from "@/lib/supabase/auth";
 import { createClient } from "@/lib/supabase/server";
 import {
@@ -29,7 +30,7 @@ export default async function RotinaPage({ searchParams }: { searchParams: Searc
   const today = todayBRTISO();
   const since90 = addDaysISO(today, -90);
 
-  const [daily, weekly, completionsRes] = await Promise.all([
+  const [daily, weekly, completionsRes, notifyRes] = await Promise.all([
     supabase
       .from("routine_daily")
       .select("*")
@@ -46,7 +47,14 @@ export default async function RotinaPage({ searchParams }: { searchParams: Searc
       .eq("user_id", userId)
       .gte("completed_on", since90)
       .order("completed_on", { ascending: false }),
+    supabase
+      .from("profiles")
+      .select("notify_window_enabled, notify_window_start, notify_window_end, notify_categories")
+      .eq("id", userId)
+      .maybeSingle(),
   ]);
+
+  const notifyPrefs = parseNotifyPreferences(notifyRes.data);
 
   const completions = completionsRes.data ?? [];
   const completedToday = new Set(
@@ -99,6 +107,11 @@ export default async function RotinaPage({ searchParams }: { searchParams: Searc
                 completedToday={[...completedToday]}
                 streaks={streaks}
                 todayISO={today}
+                windowFilter={{
+                  enabled: notifyPrefs.windowEnabled,
+                  start: notifyPrefs.windowStart,
+                  end: notifyPrefs.windowEnd,
+                }}
               />
             </FoldCard>
           </Reveal>

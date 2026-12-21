@@ -81,7 +81,7 @@ export function LogsClient({ logs, activeTab }: { logs: AppLog[]; activeTab: Log
         {(["hoje", "semana", "mes"] as const).map((tab) => (
           <Link
             key={tab}
-            href={`?tab=${tab}`}
+            href={`?v=logs&tab=${tab}`}
             className={`rounded-lg px-4 py-2 text-sm font-medium transition ${
               activeTab === tab ? "gradient-brand text-white shadow" : "opacity-60 hover:opacity-80"
             }`}

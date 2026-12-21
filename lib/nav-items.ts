@@ -41,7 +41,7 @@ export type PillarTabDef = {
 };
 
 export type NavPillarDef = {
-  id: "plan" | "body" | "notebook" | "settings";
+  id: "plan" | "body" | "notebook";
   labelKey: string;
   tabs: PillarTabDef[];
 };
@@ -49,12 +49,20 @@ export type NavPillarDef = {
 /** Quantos pilares cabem na barra inferior do celular (constraint no banco = 4). */
 export const NAV_PRIMARY_SLOTS = 4;
 
-/** `Ajustes` mora fora da lista escolhível: é fixo na barra e agrupa Config + Notificações. */
+/** `Notificações` é aba dedicada na sidebar desktop e no painel "Mais" mobile. */
+export const NAV_NOTIFICATIONS: NavItemDef = {
+  href: "/notificacoes",
+  labelKey: "notificationsFull",
+  Icon: Bell,
+  match: ["/notificacoes"],
+};
+
+/** `Ajustes` mora fora da lista escolhível: é fixo na barra inferior mobile e na sidebar. */
 export const NAV_CONFIG: NavItemDef = {
   href: "/config",
   labelKey: "settings",
   Icon: Settings,
-  match: ["/config", "/notificacoes"],
+  match: ["/config"],
 };
 
 /** Os 5 pilares selecionáveis na barra inferior do celular. */
@@ -102,14 +110,6 @@ export const NAV_PILLARS: NavPillarDef[] = [
       { href: "/notas", labelKey: "notes", Icon: StickyNote },
       { href: "/leitura", labelKey: "reading", Icon: BookOpen },
       { href: "/diario", labelKey: "diary", Icon: Lock },
-    ],
-  },
-  {
-    id: "settings",
-    labelKey: "settings",
-    tabs: [
-      { href: "/config", labelKey: "config", Icon: Settings },
-      { href: "/notificacoes", labelKey: "notificationsFull", Icon: Bell },
     ],
   },
 ];

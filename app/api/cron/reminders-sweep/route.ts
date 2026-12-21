@@ -1,5 +1,6 @@
 import { todayBRT, todayBRTISO } from "@/lib/datetime";
 import { logEvent } from "@/lib/logger";
+import { checkNotificationDelivery, parseNotifyPreferences } from "@/lib/notifications/preferences";
 import { notifyUser } from "@/lib/notify";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { escapeHtml } from "@/lib/telegram";
@@ -114,9 +115,32 @@ export async function GET(req: Request) {
 
   const due = ((data ?? []) as Row[]).filter((r) => shouldFire(r, nowMin, weekday, nowMs));
 
+  const userIds = [...new Set(due.map((r) => r.user_id))];
+  const prefsByUser = new Map<string, ReturnType<typeof parseNotifyPreferences>>();
+  if (userIds.length > 0) {
+    const { data: profs } = await admin
+      .from("profiles")
+      .select(
+        "id, notify_window_enabled, notify_window_start, notify_window_end, notify_categories",
+      )
+      .in("id", userIds);
+    for (const p of profs ?? []) {
+      prefsByUser.set(p.id, parseNotifyPreferences(p));
+    }
+  }
+
   let sent = 0;
   let failed = 0;
+  let skippedWindow = 0;
+  let skippedCategory = 0;
   for (const r of due) {
+    const prefs = prefsByUser.get(r.user_id) ?? parseNotifyPreferences(null);
+    const check = checkNotificationDelivery(prefs, "reminders", nowMin);
+    if (!check.allowed) {
+      if (check.reason === "outside_window") skippedWindow++;
+      else skippedCategory++;
+      continue;
+    }
     try {
       const res = await notifyUser(admin, r.user_id, {
         text: `🔔 <b>${escapeHtml(r.message)}</b>`,
@@ -144,9 +168,16 @@ export async function GET(req: Request) {
     eventType: "cron",
     source: "cron/reminders-sweep",
     status: failed > 0 ? "warning" : "success",
-    messagePreview: `sweep: ${sent} enviados, ${failed} falhas (${due.length} no horário)`,
-    metadata: { due: due.length, sent, failed, nowMin, weekday },
+    messagePreview: `sweep: ${sent} enviados, ${skippedWindow + skippedCategory} silenciados, ${failed} falhas (${due.length} no horário)`,
+    metadata: { due: due.length, sent, skippedWindow, skippedCategory, failed, nowMin, weekday },
   });
 
-  return NextResponse.json({ ok: true, due: due.length, sent, failed });
+  return NextResponse.json({
+    ok: true,
+    due: due.length,
+    sent,
+    skippedWindow,
+    skippedCategory,
+    failed,
+  });
 }

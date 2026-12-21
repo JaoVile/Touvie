@@ -36,6 +36,16 @@ const CRON_SCHEDULE = [
     path: "/api/cron/evening-reminders",
     schedule: "20:00 BRT todos os dias",
   },
+  {
+    label: "Resumo financeiro mensal",
+    path: "/api/cron/monthly-finance",
+    schedule: "21:00 BRT último dia do mês",
+  },
+  {
+    label: "Lembretes personalizados",
+    path: "/api/cron/reminders-sweep",
+    schedule: "a cada ~5 min (BRT)",
+  },
 ];
 
 export function ConfigClient({ webhookStatus }: { webhookStatus: WebhookStatus | null }) {
@@ -161,8 +171,9 @@ export function ConfigClient({ webhookStatus }: { webhookStatus: WebhookStatus |
             </div>
           ))}
         </div>
-        <p className="mt-3 text-xs opacity-40">
-          Horários em BRT (UTC-3). Os crons disparam automaticamente via Vercel.
+        <p className="mt-3 text-xs opacity-60">
+          Horários em BRT (UTC-3). Os crons disparam automaticamente via agendador e respeitam a
+          janela ativa e as categorias da aba Preferências.
         </p>
       </GlassCard>
     </div>

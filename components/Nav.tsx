@@ -11,6 +11,7 @@ import {
   NAV_CONFIG,
   NAV_EXTRA,
   NAV_ITEMS,
+  NAV_NOTIFICATIONS,
   type NavItemDef,
   isNavItemActive,
   resolvePrimary,
@@ -60,12 +61,14 @@ export function Nav({ primary }: { primary?: string[] | null }) {
     .filter((i): i is NavItemDef => Boolean(i))
     .map(toItem);
   const EXTRA: NavItem[] = NAV_EXTRA.map(toItem);
+  const NOTIFICATIONS: NavItem = toItem(NAV_NOTIFICATIONS);
   const SECONDARY: NavItem[] = [
     ...NAV_ITEMS.filter((i) => !chosen.includes(i.href)).map(toItem),
+    NOTIFICATIONS,
     ...EXTRA,
   ];
   const CONFIG: NavItem = toItem(NAV_CONFIG);
-  const ALL: NavItem[] = [...NAV_ITEMS.map(toItem), CONFIG];
+  const ALL: NavItem[] = [...NAV_ITEMS.map(toItem), NOTIFICATIONS, CONFIG];
 
   const mobileItemCls = (active: boolean) =>
     cn(
@@ -219,7 +222,7 @@ export function Nav({ primary }: { primary?: string[] | null }) {
 
       {/* ── Mobile (<md): barra inferior enxuta ── */}
       <nav
-        className="shell-bar-glass fixed inset-x-0 bottom-0 z-40 border-t md:hidden"
+        className="shell-bar-glass fixed inset-x-0 bottom-0 z-[45] border-t md:hidden"
         style={{
           ...barStyle,
           paddingBottom: "env(safe-area-inset-bottom)",
@@ -233,7 +236,7 @@ export function Nav({ primary }: { primary?: string[] | null }) {
             className="absolute inset-x-0 bottom-full overscroll-contain border-t p-2"
             style={{ background: "var(--color-bg)", borderColor: "var(--color-border)" }}
           >
-            <ul className="grid grid-cols-3 gap-1.5">
+            <ul className="grid grid-cols-2 gap-1.5">
               {SECONDARY.map((link) => {
                 const active = isActive(link);
                 return (
