@@ -1,4 +1,5 @@
 import { GlassCard } from "@/components/glass/GlassCard";
+import { detectDuplicateExpenses, detectRecurringSubscriptions } from "@/lib/finance-insights";
 import { createClient } from "@/lib/supabase/server";
 import { LancamentosFilters } from "./LancamentosFilters";
 import { MaskedBRL } from "./PrivacyProvider";
@@ -49,7 +50,9 @@ export async function LancamentosTab({ userId, categories, month, filters }: Pro
   if (filters.kind) txQuery = txQuery.eq("kind", filters.kind);
   if (filters.q) txQuery = txQuery.ilike("description", `%${filters.q}%`);
 
-  const [{ data: txRows }, { data: installmentRows }] = await Promise.all([
+  const ninetyDaysAgo = new Date(Date.UTC(y, m - 1, 1 - 90)).toISOString().slice(0, 10);
+
+  const [{ data: txRows }, { data: installmentRows }, { data: insightRows }] = await Promise.all([
     txQuery,
     supabase
       .from("transactions")
@@ -62,6 +65,18 @@ export async function LancamentosTab({ userId, categories, month, filters }: Pro
       .gt("installment_total", 1)
       .gte("occurred_on", monthStart)
       .order("occurred_on", { ascending: true }),
+    supabase
+      .from("transactions")
+      .select(
+        "id, description, amount_cents, occurred_on, kind, exclude_from_totals, installment_total",
+      )
+      .eq("user_id", userId)
+      .eq("kind", "expense")
+      .eq("is_recurring", false)
+      .eq("exclude_from_totals", false)
+      .gte("occurred_on", ninetyDaysAgo)
+      .lte("occurred_on", monthEnd)
+      .limit(1000),
   ]);
 
   const categoryMap = new Map(categories.map((c) => [c.id, c]));
@@ -137,6 +152,11 @@ export async function LancamentosTab({ userId, categories, month, filters }: Pro
     .filter((g) => g.endMonth === month)
     .reduce((s, g) => s + g.monthlyCents, 0);
 
+  const duplicateAlerts = detectDuplicateExpenses(
+    (insightRows ?? []).filter((r) => r.occurred_on >= monthStart),
+  );
+  const subscriptionAlerts = detectRecurringSubscriptions(insightRows ?? []);
+
   return (
     <div className="grid gap-4 lg:grid-cols-[1fr_360px]">
       <div className="grid gap-4">
@@ -195,6 +215,74 @@ export async function LancamentosTab({ userId, categories, month, filters }: Pro
                 </li>
               ))}
             </ul>
+          </GlassCard>
+        ) : null}
+
+        {duplicateAlerts.length > 0 || subscriptionAlerts.length > 0 ? (
+          <GlassCard>
+            <h2 className="mb-2 text-sm font-semibold">Duplicatas e assinaturas</h2>
+            <div className="space-y-3 text-xs">
+              {duplicateAlerts.length > 0 ? (
+                <div>
+                  <p className="mb-1.5 font-medium" style={{ color: "var(--color-accent)" }}>
+                    Possíveis cobranças duplicadas
+                  </p>
+                  <ul className="space-y-1.5">
+                    {duplicateAlerts.map((d) => (
+                      <li
+                        key={d.key}
+                        className="flex items-center justify-between gap-2 rounded-lg px-3 py-2"
+                        style={{ background: "var(--color-card)" }}
+                      >
+                        <div className="min-w-0">
+                          <div className="truncate font-medium text-[#f5f2ea]">{d.label}</div>
+                          <div style={{ color: "var(--color-fg-subtle)" }}>
+                            Repetida em{" "}
+                            {d.dates
+                              .map((dt) => dt.slice(5).split("-").reverse().join("/"))
+                              .join(", ")}
+                          </div>
+                        </div>
+                        <span
+                          className="shrink-0 font-mono"
+                          style={{ color: "var(--color-danger)" }}
+                        >
+                          <MaskedBRL cents={d.amountCents} />
+                        </span>
+                      </li>
+                    ))}
+                  </ul>
+                </div>
+              ) : null}
+              {subscriptionAlerts.length > 0 ? (
+                <div>
+                  <p className="mb-1.5 font-medium" style={{ color: "var(--color-fg-muted)" }}>
+                    Assinaturas recorrentes (últimos 90 dias)
+                  </p>
+                  <ul className="space-y-1.5">
+                    {subscriptionAlerts.slice(0, 8).map((s) => (
+                      <li
+                        key={s.key}
+                        className="flex items-center justify-between gap-2 rounded-lg px-3 py-2"
+                        style={{ background: "var(--color-card)" }}
+                      >
+                        <div className="min-w-0">
+                          <div className="truncate font-medium text-[#f5f2ea]">{s.label}</div>
+                          <div style={{ color: "var(--color-fg-subtle)" }}>
+                            {s.monthsCount} meses seguidos · última{" "}
+                            {s.lastDate.slice(5).split("-").reverse().join("/")}
+                          </div>
+                        </div>
+                        <span className="shrink-0 font-mono" style={{ color: "var(--color-fg)" }}>
+                          <MaskedBRL cents={s.amountCents} />
+                          /mês
+                        </span>
+                      </li>
+                    ))}
+                  </ul>
+                </div>
+              ) : null}
+            </div>
           </GlassCard>
         ) : null}
       </div>

@@ -3,6 +3,7 @@
 // com números reais. Tudo escopado por user_id (defesa além do RLS, já que o
 // smoke pode rodar com service_role). O DIÁRIO (journal_entries/diary_keys) é
 // intocável: nenhuma consulta dele existe aqui, em nenhuma hipótese.
+import { detectDuplicateExpenses } from "@/lib/finance-insights";
 import type { Database } from "@/lib/supabase/types";
 import { formatBRL } from "@/lib/utils";
 import type { SupabaseClient } from "@supabase/supabase-js";
@@ -149,11 +150,23 @@ async function financas(
         .join("\n")}`
     : "";
 
+  const dupInput = txs.map((t, idx) => ({
+    id: String(idx),
+    description: t.description,
+    amount_cents: t.amount_cents,
+    occurred_on: t.occurred_on,
+    kind: t.kind,
+  }));
+  const dups = detectDuplicateExpenses(dupInput);
+  const dupTxt = dups.length
+    ? `\nPossíveis duplicatas no mês:\n${dups.map((d) => `- ${d.label}: ${formatBRL(d.amountCents)} (${d.dates.join(", ")})`).join("\n")}`
+    : "";
+
   return `FINANÇAS ${mes} (${txs.length} lançamentos):
 Receitas ${formatBRL(income)} · Gastos ${formatBRL(expense)} · Saldo ${income - expense >= 0 ? "+" : ""}${formatBRL(income - expense)}
 Top gastos por categoria: ${top || "—"}
 Últimos lançamentos:
-${ultimos}${parcelasTxt}`;
+${ultimos}${parcelasTxt}${dupTxt}`;
 }
 
 async function rotina(supabase: Client, userId: string): Promise<string> {
