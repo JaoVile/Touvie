@@ -1,9 +1,11 @@
 // Cliente fino do Gemini (Google AI Studio). Usado pelo chat do Vie, resumo de
-// conversas, planos de treino, perguntas de leitura (endpoint OpenAI-compatível) e
-// transcrição de áudio (endpoint nativo generateContent). A key vive só no servidor
-// (`GEMINI_API_KEY`). Visão/OCR também usam Gemini em `lib/gemini-vision.ts`.
+// conversas, perguntas de leitura (endpoint OpenAI-compatível), transcrição de
+// áudio e síntese de voz TTS (endpoint nativo generateContent). A key vive só no
+// servidor (`GEMINI_API_KEY`). Visão/OCR também usam Gemini em `lib/gemini-vision.ts`.
 const GEMINI_CHAT_URL = "https://generativelanguage.googleapis.com/v1beta/openai/chat/completions";
 const GEMINI_DEFAULT_MODEL = "gemini-flash-latest";
+const GEMINI_DEFAULT_TTS_MODEL = "gemini-3.8-flash-tts";
+const GEMINI_DEFAULT_TTS_VOICE = "Puck";
 
 export type GeminiChatResponse = {
   choices?: {
@@ -40,11 +42,29 @@ type GeminiGenerateResponse = {
   candidates?: { content?: { parts?: { text?: string }[] } }[];
 };
 
+type GeminiTtsResponse = {
+  candidates?: {
+    content?: {
+      parts?: {
+        inlineData?: { mimeType?: string; data?: string };
+      }[];
+    };
+  }[];
+};
+
 const MAX_ATTEMPTS = 3;
 const REQUEST_TIMEOUT_MS = 20_000;
 
 export function geminiModel(): string {
   return process.env.GEMINI_MODEL || GEMINI_DEFAULT_MODEL;
+}
+
+export function geminiTtsModel(): string {
+  return process.env.GEMINI_TTS_MODEL || GEMINI_DEFAULT_TTS_MODEL;
+}
+
+export function geminiTtsVoice(override?: string): string {
+  return override || process.env.GEMINI_TTS_VOICE || GEMINI_DEFAULT_TTS_VOICE;
 }
 
 export function geminiApiKey(): string {
@@ -250,6 +270,93 @@ export async function geminiChatStream(
       },
     ],
   };
+}
+
+function parseSampleRate(mimeType: string): number {
+  const match = /rate=(\d+)/i.exec(mimeType);
+  const rate = match ? Number.parseInt(match[1], 10) : 24000;
+  return Number.isFinite(rate) && rate > 0 ? rate : 24000;
+}
+
+/** Embrulha PCM 16-bit mono little-endian num header WAV padrão de 44 bytes. */
+function pcmToWav(pcm: Buffer, sampleRate = 24000, channels = 1, bitDepth = 16): ArrayBuffer {
+  const byteRate = (sampleRate * channels * bitDepth) / 8;
+  const blockAlign = (channels * bitDepth) / 8;
+  const out = new ArrayBuffer(44 + pcm.byteLength);
+  const view = new DataView(out);
+  const writeStr = (offset: number, s: string) => {
+    for (let i = 0; i < s.length; i++) view.setUint8(offset + i, s.charCodeAt(i));
+  };
+  writeStr(0, "RIFF");
+  view.setUint32(4, 36 + pcm.byteLength, true);
+  writeStr(8, "WAVE");
+  writeStr(12, "fmt ");
+  view.setUint32(16, 16, true);
+  view.setUint16(20, 1, true);
+  view.setUint16(22, channels, true);
+  view.setUint32(24, sampleRate, true);
+  view.setUint32(28, byteRate, true);
+  view.setUint16(32, blockAlign, true);
+  view.setUint16(34, bitDepth, true);
+  writeStr(36, "data");
+  view.setUint32(40, pcm.byteLength, true);
+  new Uint8Array(out, 44).set(pcm);
+  return out;
+}
+
+/**
+ * Sintetiza fala via Gemini TTS (REST `generateContent`).
+ * Se o modelo devolver PCM (`L16` / `pcm`), envolve em WAV (44 bytes);
+ * se já vier `audio/wav`/`audio/mpeg`, devolve os bytes diretamente.
+ */
+export async function geminiSynthesizeSpeech(
+  text: string,
+  opts?: { voiceName?: string; signal?: AbortSignal },
+): Promise<{ audio: ArrayBuffer; contentType: string }> {
+  const key = geminiApiKey();
+  const url = `https://generativelanguage.googleapis.com/v1beta/models/${geminiTtsModel()}:generateContent`;
+  const voiceName = geminiTtsVoice(opts?.voiceName);
+  const res = await fetchWithRetry(
+    url,
+    {
+      method: "POST",
+      headers: { "Content-Type": "application/json", "x-goog-api-key": key },
+      body: JSON.stringify({
+        contents: [{ parts: [{ text }] }],
+        generationConfig: {
+          responseModalities: ["AUDIO"],
+          speechConfig: {
+            voiceConfig: {
+              prebuiltVoiceConfig: { voiceName },
+            },
+          },
+        },
+      }),
+      signal: opts?.signal,
+    },
+    "Gemini TTS",
+  );
+  const json = (await res.json()) as GeminiTtsResponse;
+  const part = json.candidates?.[0]?.content?.parts?.find((p) => p.inlineData?.data);
+  const inline = part?.inlineData;
+  if (!inline?.data) {
+    throw new Error("Gemini TTS não retornou áudio.");
+  }
+
+  const rawBuf = Buffer.from(inline.data, "base64");
+  const mimeType = inline.mimeType || "audio/L16;codec=pcm;rate=24000";
+  const mimeBase = mimeType.split(";")[0]?.trim().toLowerCase() || "audio/wav";
+
+  if (mimeBase.includes("l16") || mimeBase.includes("pcm")) {
+    return {
+      audio: pcmToWav(rawBuf, parseSampleRate(mimeType)),
+      contentType: "audio/wav",
+    };
+  }
+
+  const ab = new ArrayBuffer(rawBuf.byteLength);
+  new Uint8Array(ab).set(rawBuf);
+  return { audio: ab, contentType: mimeBase };
 }
 
 /**
