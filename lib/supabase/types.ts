@@ -197,6 +197,13 @@ export type Database = {
         color: string | null;
         archived: boolean;
       }>;
+      finance_category_rules: Table<{
+        id: string;
+        user_id: string;
+        pattern: string;
+        category_id: string | null;
+        created_at: Timestamptz;
+      }>;
       transactions: Table<{
         id: string;
         user_id: string;

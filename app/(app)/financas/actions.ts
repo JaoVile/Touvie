@@ -131,6 +131,53 @@ export async function toggleTransactionExcluded(
   return { ok: true };
 }
 
+export async function previewSimilarCategoryChanges(
+  description: string,
+): Promise<{ count: number; error?: string }> {
+  const pattern = description.trim();
+  if (!pattern) return { count: 0 };
+  const { supabase, userId } = await requireUser();
+  const { count, error } = await supabase
+    .from("transactions")
+    .select("id", { count: "exact", head: true })
+    .eq("user_id", userId)
+    .ilike("description", pattern);
+  if (error) return { count: 0, error: error.message };
+  return { count: count ?? 0 };
+}
+
+export async function applyCategoryToSimilar(
+  description: string,
+  categoryId: string | null,
+): Promise<{ ok?: boolean; updated?: number; error?: string }> {
+  const pattern = description.trim();
+  if (!pattern) return { error: "Informe uma descrição para criar a regra." };
+  if (categoryId && !z.string().uuid().safeParse(categoryId).success) {
+    return { error: "Categoria inválida." };
+  }
+  const { supabase, userId } = await requireUser();
+  const { data: updatedRows, error: updErr } = await supabase
+    .from("transactions")
+    .update({ category_id: categoryId })
+    .eq("user_id", userId)
+    .ilike("description", pattern)
+    .select("id");
+  if (updErr) return { error: updErr.message };
+
+  await supabase.from("finance_category_rules").upsert(
+    {
+      user_id: userId,
+      pattern: pattern.toLowerCase(),
+      category_id: categoryId,
+    },
+    { onConflict: "user_id,pattern" },
+  );
+
+  revalidatePath("/financas");
+  revalidatePath("/");
+  return { ok: true, updated: (updatedRows ?? []).length };
+}
+
 /**
  * Apaga VÁRIOS lançamentos de uma vez (seleção em lote na aba Lançamentos —
  * limpar lixo de import). Valida os ids, limita o lote e escopa por user_id

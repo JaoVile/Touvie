@@ -62,6 +62,19 @@ export async function saveTransactionCore(
   }
 
   const accountId = await defaultAccountId(ctx);
+  let resolvedCategoryId = parsed.data.category_id;
+  if (!resolvedCategoryId && parsed.data.description?.trim()) {
+    const descNorm = parsed.data.description.trim().toLowerCase();
+    const { data: rules } = await ctx.supabase
+      .from("finance_category_rules")
+      .select("pattern, category_id")
+      .eq("user_id", ctx.userId);
+    const match = (rules ?? []).find(
+      (r) => r.category_id && r.pattern && descNorm.includes(r.pattern.toLowerCase()),
+    );
+    if (match?.category_id) resolvedCategoryId = match.category_id;
+  }
+
   const totalCents = reaisToCents(parsed.data.amount);
   const n = parsed.data.kind === "expense" ? (parsed.data.installments ?? 1) : 1;
 
@@ -71,7 +84,7 @@ export async function saveTransactionCore(
     const rows = parts.map((partCents, idx) => ({
       user_id: ctx.userId,
       account_id: accountId,
-      category_id: parsed.data.category_id,
+      category_id: resolvedCategoryId,
       amount_cents: partCents,
       kind: parsed.data.kind,
       occurred_on: addMonthsISO(parsed.data.occurred_on, idx),
@@ -91,7 +104,7 @@ export async function saveTransactionCore(
   const { error } = await ctx.supabase.from("transactions").insert({
     user_id: ctx.userId,
     account_id: accountId,
-    category_id: parsed.data.category_id,
+    category_id: resolvedCategoryId,
     amount_cents: totalCents,
     kind: parsed.data.kind,
     occurred_on: parsed.data.occurred_on,

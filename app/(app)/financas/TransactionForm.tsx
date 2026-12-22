@@ -4,7 +4,7 @@ import { DatePicker } from "@/components/DatePicker";
 import { Select } from "@/components/Select";
 import { type LucideIcon, TrendingDown, TrendingUp } from "lucide-react";
 import { useState, useTransition } from "react";
-import { saveTransaction } from "./actions";
+import { applyCategoryToSimilar, previewSimilarCategoryChanges, saveTransaction } from "./actions";
 
 interface Category {
   id: string;
@@ -36,6 +36,10 @@ export function TransactionForm({ categories, defaultValues, onDone }: Props) {
   const [amountInput, setAmountInput] = useState(
     defaultValues?.amount_cents != null ? (defaultValues.amount_cents / 100).toFixed(2) : "",
   );
+  const [descInput, setDescInput] = useState(defaultValues?.description ?? "");
+  const [catInput, setCatInput] = useState(defaultValues?.category_id ?? "");
+  const [rulePreview, setRulePreview] = useState<number | null>(null);
+  const [ruleFeedback, setRuleFeedback] = useState<string | null>(null);
 
   const kind: "income" | "expense" = mode;
   const filteredCategories = categories.filter((c) => c.kind === kind);
@@ -108,7 +112,12 @@ export function TransactionForm({ categories, defaultValues, onDone }: Props) {
       <Select
         aria-label="Categoria"
         name="category_id"
-        defaultValue={defaultValues?.category_id ?? ""}
+        value={catInput}
+        onChange={(e) => {
+          setCatInput(e.target.value);
+          setRulePreview(null);
+          setRuleFeedback(null);
+        }}
         className={inputCls}
         style={inputStyle}
         key={kind}
@@ -127,10 +136,82 @@ export function TransactionForm({ categories, defaultValues, onDone }: Props) {
         name="description"
         placeholder="Descrição (opcional)"
         maxLength={200}
-        defaultValue={defaultValues?.description ?? ""}
+        value={descInput}
+        onChange={(e) => {
+          setDescInput(e.target.value);
+          setRulePreview(null);
+          setRuleFeedback(null);
+        }}
         className={inputCls}
         style={inputStyle}
       />
+
+      {defaultValues?.id && descInput.trim().length > 0 ? (
+        <div
+          className="rounded-lg border px-2.5 py-2 text-xs"
+          style={{ borderColor: "var(--color-border)", background: "var(--color-card)" }}
+        >
+          {rulePreview === null ? (
+            <button
+              type="button"
+              disabled={pending}
+              onClick={() => {
+                setRuleFeedback(null);
+                start(async () => {
+                  const res = await previewSimilarCategoryChanges(descInput);
+                  if (res.error) setError(res.error);
+                  else setRulePreview(res.count);
+                });
+              }}
+              className="font-medium text-[#f0e4b0] hover:underline disabled:opacity-50"
+            >
+              Mudar todas com &ldquo;{descInput.trim()}&rdquo; (ver prévia)
+            </button>
+          ) : (
+            <div className="space-y-1.5">
+              <p style={{ color: "var(--color-fg-muted)" }}>
+                Isso atualiza <strong>{rulePreview}</strong> lançamento(s) igual(is) e salva regra
+                para futuros com essa descrição.
+              </p>
+              <div className="flex items-center gap-2">
+                <button
+                  type="button"
+                  disabled={pending}
+                  onClick={() => {
+                    start(async () => {
+                      const res = await applyCategoryToSimilar(descInput, catInput || null);
+                      if (res.error) setError(res.error);
+                      else {
+                        setRulePreview(null);
+                        setRuleFeedback(
+                          `Regra aplicada em ${res.updated ?? 0} lançamento(s) e salva para futuros.`,
+                        );
+                      }
+                    });
+                  }}
+                  className="rounded-md px-2.5 py-1 font-semibold text-white disabled:opacity-50"
+                  style={{ background: "var(--gradient-brand)" }}
+                >
+                  Confirmar
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setRulePreview(null)}
+                  className="rounded-md border px-2.5 py-1"
+                  style={{ borderColor: "var(--color-border)", color: "var(--color-fg-muted)" }}
+                >
+                  Cancelar
+                </button>
+              </div>
+            </div>
+          )}
+          {ruleFeedback ? (
+            <p className="mt-1 font-medium" style={{ color: "var(--color-success)" }}>
+              {ruleFeedback}
+            </p>
+          ) : null}
+        </div>
+      ) : null}
 
       {!defaultValues?.id && mode === "expense" ? (
         <div className="space-y-1">
