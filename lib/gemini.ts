@@ -3,7 +3,8 @@
 // áudio e síntese de voz TTS (endpoint nativo generateContent). A key vive só no
 // servidor (`GEMINI_API_KEY`). Visão/OCR também usam Gemini em `lib/gemini-vision.ts`.
 const GEMINI_CHAT_URL = "https://generativelanguage.googleapis.com/v1beta/openai/chat/completions";
-const GEMINI_DEFAULT_MODEL = "gemini-flash-latest";
+const GEMINI_DEFAULT_MODEL = "gemini-3-flash-preview";
+const GEMINI_FALLBACK_MODELS = ["gemini-flash-lite-latest", "gemini-flash-latest"] as const;
 const GEMINI_DEFAULT_TTS_MODEL = "gemini-3.8-flash-tts";
 const GEMINI_DEFAULT_TTS_VOICE = "Puck";
 
@@ -59,6 +60,11 @@ export function geminiModel(): string {
   return process.env.GEMINI_MODEL || GEMINI_DEFAULT_MODEL;
 }
 
+export function geminiChatModels(): string[] {
+  const models = [geminiModel(), ...GEMINI_FALLBACK_MODELS];
+  return Array.from(new Set(models));
+}
+
 export function geminiTtsModel(): string {
   return process.env.GEMINI_TTS_MODEL || GEMINI_DEFAULT_TTS_MODEL;
 }
@@ -107,9 +113,10 @@ export async function fetchWithRetry(
   url: string,
   init: RequestInit,
   label: string,
+  maxAttempts = MAX_ATTEMPTS,
 ): Promise<Response> {
   let lastErr = "";
-  for (let attempt = 0; attempt < MAX_ATTEMPTS; attempt++) {
+  for (let attempt = 0; attempt < maxAttempts; attempt++) {
     let res: Response;
     try {
       const timeoutSignal = AbortSignal.timeout(REQUEST_TIMEOUT_MS);
@@ -118,7 +125,7 @@ export async function fetchWithRetry(
     } catch (e) {
       if (init.signal?.aborted) throw e;
       lastErr = `${label} network: ${e instanceof Error ? e.message : String(e)}`;
-      if (attempt < MAX_ATTEMPTS - 1) await sleep(backoffMs(null, attempt));
+      if (attempt < maxAttempts - 1) await sleep(backoffMs(null, attempt));
       continue;
     }
     if (res.ok) return res;
@@ -126,34 +133,48 @@ export async function fetchWithRetry(
     lastErr = `${label} ${res.status}: ${detail.slice(0, 200)}`;
     const retriable = res.status === 429 || res.status >= 500;
     if (!retriable) throw new Error(lastErr);
-    if (attempt < MAX_ATTEMPTS - 1) await sleep(backoffMs(res, attempt));
+    if (attempt < maxAttempts - 1) await sleep(backoffMs(res, attempt));
   }
-  throw new Error(`${lastErr} (sem sucesso após ${MAX_ATTEMPTS} tentativas)`);
+  throw new Error(
+    `${lastErr} (sem sucesso após ${maxAttempts} tentativa${maxAttempts > 1 ? "s" : ""})`,
+  );
 }
 
-/** Chat completion no endpoint OpenAI-compatível do Gemini (com retry/backoff). */
+/** Chat completion no endpoint OpenAI-compatível do Gemini (com fallback de modelo). */
 export async function geminiChat(
   body: Record<string, unknown>,
   opts?: { signal?: AbortSignal },
 ): Promise<GeminiChatResponse> {
   const key = geminiApiKey();
   const { model: _ignoredModel, ...rest } = body;
-  const payload = { ...rest, model: geminiModel() };
-  const res = await fetchWithRetry(
-    GEMINI_CHAT_URL,
-    {
-      method: "POST",
-      headers: { Authorization: `Bearer ${key}`, "Content-Type": "application/json" },
-      body: JSON.stringify(payload),
-      signal: opts?.signal,
-    },
-    "Gemini",
-  );
-  return (await res.json()) as GeminiChatResponse;
+  const models = geminiChatModels();
+  let lastErr: unknown;
+  for (const model of models) {
+    try {
+      const res = await fetchWithRetry(
+        GEMINI_CHAT_URL,
+        {
+          method: "POST",
+          headers: { Authorization: `Bearer ${key}`, "Content-Type": "application/json" },
+          body: JSON.stringify({ ...rest, model }),
+          signal: opts?.signal,
+        },
+        `Gemini(${model})`,
+        1,
+      );
+      return (await res.json()) as GeminiChatResponse;
+    } catch (e) {
+      if (opts?.signal?.aborted) throw e;
+      lastErr = e;
+      console.warn(`[gemini] fallback após falha em ${model}:`, e instanceof Error ? e.message : e);
+    }
+  }
+  throw lastErr instanceof Error ? lastErr : new Error("Gemini indisponível em todos os modelos");
 }
 
 /**
  * Chat completion em streaming (SSE) no endpoint OpenAI-compatível do Gemini.
+ * Faz fallback automático de modelo se o primário devolver 503/429/404 antes do stream iniciar.
  * Reúne o `GeminiChatResponse` completo (incluindo `tool_calls` fragmentados
  * por índice) e só chama `onDelta` para tokens de texto enquanto nenhuma
  * `tool_call` tiver aparecido na resposta.
@@ -164,21 +185,39 @@ export async function geminiChatStream(
 ): Promise<GeminiChatResponse> {
   const key = geminiApiKey();
   const { model: _ignoredModel, ...rest } = body;
-  const payload = { ...rest, model: geminiModel(), stream: true };
-  const res = await fetchWithRetry(
-    GEMINI_CHAT_URL,
-    {
-      method: "POST",
-      headers: {
-        Authorization: `Bearer ${key}`,
-        "Content-Type": "application/json",
-        Accept: "text/event-stream",
-      },
-      body: JSON.stringify(payload),
-      signal: opts?.signal,
-    },
-    "Gemini stream",
-  );
+  const models = geminiChatModels();
+  let res: Response | null = null;
+  let lastErr: unknown;
+  for (const model of models) {
+    try {
+      res = await fetchWithRetry(
+        GEMINI_CHAT_URL,
+        {
+          method: "POST",
+          headers: {
+            Authorization: `Bearer ${key}`,
+            "Content-Type": "application/json",
+            Accept: "text/event-stream",
+          },
+          body: JSON.stringify({ ...rest, model, stream: true }),
+          signal: opts?.signal,
+        },
+        `Gemini stream(${model})`,
+        1,
+      );
+      break;
+    } catch (e) {
+      if (opts?.signal?.aborted) throw e;
+      lastErr = e;
+      console.warn(
+        `[gemini] stream fallback após falha em ${model}:`,
+        e instanceof Error ? e.message : e,
+      );
+    }
+  }
+  if (!res) {
+    throw lastErr instanceof Error ? lastErr : new Error("Gemini indisponível em todos os modelos");
+  }
 
   if (!res.body) {
     return (await res.json()) as GeminiChatResponse;
