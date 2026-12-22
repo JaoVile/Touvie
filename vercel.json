@@ -7,6 +7,7 @@
     { "path": "/api/cron/regenerate-bills", "schedule": "0 9 28 * *" },
     { "path": "/api/cron/monthly-finance", "schedule": "0 22 28-31 * *" },
     { "path": "/api/cron/weekly-finance", "schedule": "0 22 * * 0" },
-    { "path": "/api/cron/daily-finance-anomaly", "schedule": "0 21 * * *" }
+    { "path": "/api/cron/daily-finance-anomaly", "schedule": "0 21 * * *" },
+    { "path": "/api/cron/sync-pluggy", "schedule": "0 11 * * *" }
   ]
 }

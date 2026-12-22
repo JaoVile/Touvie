@@ -2,6 +2,7 @@
 
 import { todayBRTISO } from "@/lib/datetime";
 import { SEED_CATEGORIES, reaisToCents } from "@/lib/finance";
+import { syncPluggyForUser } from "@/lib/pluggy";
 import { createClient } from "@/lib/supabase/server";
 import { revalidatePath } from "next/cache";
 import { z } from "zod";
@@ -248,6 +249,32 @@ export async function importStatementRows(
   revalidatePath("/financas");
   revalidatePath("/");
   return { ok: true, imported: toInsert.length, skipped };
+}
+
+export async function syncPluggyNow(): Promise<{
+  ok?: boolean;
+  imported?: number;
+  skipped?: number;
+  accountsSynced?: number;
+  warnings?: string[];
+  error?: string;
+}> {
+  const { supabase, userId } = await requireUser();
+  try {
+    const accountId = await defaultAccountId({ supabase, userId });
+    const res = await syncPluggyForUser(supabase, userId, accountId, 30);
+    revalidatePath("/financas");
+    revalidatePath("/");
+    return {
+      ok: true,
+      imported: res.imported,
+      skipped: res.skipped,
+      accountsSynced: res.accountsSynced,
+      warnings: res.errors.length ? res.errors : undefined,
+    };
+  } catch (err) {
+    return { error: err instanceof Error ? err.message : "Erro ao sincronizar Pluggy." };
+  }
 }
 
 /**

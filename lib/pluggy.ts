@@ -1,0 +1,276 @@
+import type { SupabaseClient } from "@supabase/supabase-js";
+
+const PLUGGY_BASE_URL = "https://api.pluggy.ai";
+
+export type PluggyConfig = {
+  clientId: string;
+  clientSecret: string;
+  itemIds: string[];
+};
+
+export type PluggyAccount = {
+  id: string;
+  itemId: string;
+  type: string;
+  subtype?: string;
+  name: string;
+  balance: number;
+  currencyCode?: string;
+};
+
+export type PluggyTransaction = {
+  id: string;
+  accountId: string;
+  description: string;
+  descriptionRaw?: string;
+  amount: number;
+  date: string;
+  type?: "DEBIT" | "CREDIT" | string;
+  status?: string;
+};
+
+export type PluggySyncResult = {
+  accountsSynced: number;
+  imported: number;
+  skipped: number;
+  errors: string[];
+};
+
+export function getPluggyConfig(): PluggyConfig | null {
+  const clientId = process.env.PLUGGY_CLIENT_ID?.trim();
+  const clientSecret = process.env.PLUGGY_CLIENT_SECRET?.trim();
+  const rawItems = process.env.PLUGGY_ITEM_IDS?.trim() ?? process.env.PLUGGY_ITEM_ID?.trim() ?? "";
+  const itemIds = rawItems
+    .split(/[\s,;]+/)
+    .map((s) => s.trim())
+    .filter(Boolean);
+  if (!clientId || !clientSecret || itemIds.length === 0) return null;
+  return { clientId, clientSecret, itemIds };
+}
+
+export function isPluggyConfigured(): boolean {
+  return getPluggyConfig() !== null;
+}
+
+export async function createPluggyApiKey(clientId: string, clientSecret: string): Promise<string> {
+  const res = await fetch(`${PLUGGY_BASE_URL}/auth`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ clientId, clientSecret }),
+    cache: "no-store",
+  });
+  if (!res.ok) {
+    throw new Error(`Pluggy auth falhou (${res.status}). Verifique Client ID e Client Secret.`);
+  }
+  const data = (await res.json()) as { apiKey?: string };
+  if (!data.apiKey) throw new Error("Pluggy auth não retornou apiKey.");
+  return data.apiKey;
+}
+
+export async function fetchPluggyAccounts(
+  apiKey: string,
+  itemId: string,
+): Promise<PluggyAccount[]> {
+  const url = `${PLUGGY_BASE_URL}/accounts?itemId=${encodeURIComponent(itemId)}`;
+  const res = await fetch(url, {
+    headers: { "X-API-KEY": apiKey },
+    cache: "no-store",
+  });
+  if (!res.ok) {
+    throw new Error(`Pluggy accounts falhou para item ${itemId} (${res.status}).`);
+  }
+  const data = (await res.json()) as { results?: PluggyAccount[] };
+  return data.results ?? [];
+}
+
+export async function fetchPluggyTransactions(
+  apiKey: string,
+  accountId: string,
+  fromISO: string,
+  toISO: string,
+): Promise<PluggyTransaction[]> {
+  const out: PluggyTransaction[] = [];
+  let page = 1;
+  const maxPages = 10;
+
+  while (page <= maxPages) {
+    const params = new URLSearchParams({
+      accountId,
+      from: fromISO,
+      to: toISO,
+      pageSize: "500",
+      page: String(page),
+    });
+    const res = await fetch(`${PLUGGY_BASE_URL}/transactions?${params.toString()}`, {
+      headers: { "X-API-KEY": apiKey },
+      cache: "no-store",
+    });
+    if (!res.ok) {
+      throw new Error(`Pluggy transactions falhou para conta ${accountId} (${res.status}).`);
+    }
+    const data = (await res.json()) as {
+      results?: PluggyTransaction[];
+      totalPages?: number;
+    };
+    const batch = data.results ?? [];
+    out.push(...batch);
+    const totalPages = data.totalPages ?? 1;
+    if (page >= totalPages || batch.length === 0) break;
+    page += 1;
+  }
+
+  return out;
+}
+
+export function mapPluggyTransaction(
+  tx: PluggyTransaction,
+  accountName: string,
+): {
+  external_id: string;
+  occurred_on: string;
+  amount_cents: number;
+  kind: "income" | "expense";
+  description: string;
+} | null {
+  const amountCents = Math.round(Math.abs(tx.amount) * 100);
+  if (!Number.isFinite(amountCents) || amountCents <= 0) return null;
+
+  const occurredOn = (tx.date ?? "").slice(0, 10);
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(occurredOn)) return null;
+
+  let kind: "income" | "expense";
+  if (tx.type === "DEBIT") kind = "expense";
+  else if (tx.type === "CREDIT") kind = "income";
+  else kind = tx.amount < 0 ? "expense" : "income";
+
+  const rawDesc = (
+    tx.description ||
+    tx.descriptionRaw ||
+    accountName ||
+    "Lançamento Pluggy"
+  ).trim();
+  const description = rawDesc.slice(0, 200);
+
+  return {
+    external_id: `pluggy:${tx.id}`,
+    occurred_on: occurredOn,
+    amount_cents: amountCents,
+    kind,
+    description,
+  };
+}
+
+function isoDateDaysAgo(days: number): string {
+  const d = new Date(Date.now() - days * 86_400_000);
+  return d.toISOString().slice(0, 10);
+}
+
+export async function syncPluggyForUser(
+  supabase: SupabaseClient,
+  userId: string,
+  defaultAccountId: string,
+  daysBack = 30,
+): Promise<PluggySyncResult> {
+  const config = getPluggyConfig();
+  if (!config) {
+    throw new Error(
+      "Pluggy não configurado. Defina PLUGGY_CLIENT_ID, PLUGGY_CLIENT_SECRET e PLUGGY_ITEM_IDS.",
+    );
+  }
+
+  const fromISO = isoDateDaysAgo(daysBack);
+  const toISO = new Date().toISOString().slice(0, 10);
+  const apiKey = await createPluggyApiKey(config.clientId, config.clientSecret);
+
+  const mapped: Array<NonNullable<ReturnType<typeof mapPluggyTransaction>>> = [];
+  let accountsSynced = 0;
+  const errors: string[] = [];
+
+  for (const itemId of config.itemIds) {
+    try {
+      const accounts = await fetchPluggyAccounts(apiKey, itemId);
+      for (const acc of accounts) {
+        accountsSynced += 1;
+        try {
+          const txs = await fetchPluggyTransactions(apiKey, acc.id, fromISO, toISO);
+          for (const tx of txs) {
+            if (tx.status === "PENDING") continue;
+            const row = mapPluggyTransaction(tx, acc.name);
+            if (row) mapped.push(row);
+          }
+        } catch (err) {
+          errors.push(err instanceof Error ? err.message : `Erro ao ler transações de ${acc.name}`);
+        }
+      }
+    } catch (err) {
+      errors.push(err instanceof Error ? err.message : `Erro ao ler item ${itemId}`);
+    }
+  }
+
+  if (mapped.length === 0) {
+    return { accountsSynced, imported: 0, skipped: 0, errors };
+  }
+
+  const dates = mapped.map((r) => r.occurred_on).sort();
+  const minDate = dates[0];
+  const maxDate = dates[dates.length - 1];
+
+  const [existingRes, rulesRes] = await Promise.all([
+    supabase
+      .from("transactions")
+      .select("external_id, occurred_on, amount_cents, description")
+      .eq("user_id", userId)
+      .gte("occurred_on", minDate)
+      .lte("occurred_on", maxDate),
+    supabase.from("finance_category_rules").select("pattern, category_id").eq("user_id", userId),
+  ]);
+
+  const seenExternal = new Set<string>();
+  const seenKey = new Set<string>();
+  for (const t of existingRes.data ?? []) {
+    if (t.external_id) seenExternal.add(String(t.external_id));
+    seenKey.add(
+      `${t.occurred_on}|${t.amount_cents}|${String(t.description ?? "")
+        .trim()
+        .toLowerCase()}`,
+    );
+  }
+
+  const rules = (rulesRes.data ?? []) as Array<{ pattern: string; category_id: string | null }>;
+  const toInsert = [];
+  let skipped = 0;
+
+  for (const r of mapped) {
+    const key = `${r.occurred_on}|${r.amount_cents}|${r.description.trim().toLowerCase()}`;
+    if (seenExternal.has(r.external_id) || seenKey.has(key)) {
+      skipped += 1;
+      continue;
+    }
+    seenExternal.add(r.external_id);
+    seenKey.add(key);
+
+    const descLower = r.description.toLowerCase();
+    const rule = rules.find((rl) => rl.category_id && rl.pattern && descLower.includes(rl.pattern));
+
+    toInsert.push({
+      user_id: userId,
+      account_id: defaultAccountId,
+      category_id: rule?.category_id ?? null,
+      amount_cents: r.amount_cents,
+      kind: r.kind,
+      occurred_on: r.occurred_on,
+      description: r.description,
+      external_id: r.external_id,
+      is_recurring: false,
+      recurrence_rule: null,
+      reminder_enabled: false,
+    });
+  }
+
+  if (toInsert.length > 0) {
+    const { error } = await supabase.from("transactions").insert(toInsert);
+    if (error) throw new Error(error.message);
+  }
+
+  return { accountsSynced, imported: toInsert.length, skipped, errors };
+}
