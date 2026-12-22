@@ -1,4 +1,4 @@
-import { reaisToCents } from "@/lib/finance";
+import { addMonthsISO, reaisToCents, splitInstallments } from "@/lib/finance";
 import type { ToubeCtx } from "@/lib/toube-ctx";
 import { z } from "zod";
 
@@ -9,6 +9,7 @@ export const txSchema = z.object({
   kind: z.enum(["income", "expense"]),
   occurred_on: z.string().regex(/^\d{4}-\d{2}-\d{2}$/, "Data inválida"),
   description: z.string().max(200).nullable(),
+  installments: z.number().int().min(1).max(48).optional(),
 });
 
 /**
@@ -61,11 +62,37 @@ export async function saveTransactionCore(
   }
 
   const accountId = await defaultAccountId(ctx);
+  const totalCents = reaisToCents(parsed.data.amount);
+  const n = parsed.data.kind === "expense" ? (parsed.data.installments ?? 1) : 1;
+
+  if (n > 1) {
+    const groupId = crypto.randomUUID();
+    const parts = splitInstallments(totalCents, n);
+    const rows = parts.map((partCents, idx) => ({
+      user_id: ctx.userId,
+      account_id: accountId,
+      category_id: parsed.data.category_id,
+      amount_cents: partCents,
+      kind: parsed.data.kind,
+      occurred_on: addMonthsISO(parsed.data.occurred_on, idx),
+      description: parsed.data.description,
+      is_recurring: false,
+      recurrence_rule: null,
+      reminder_enabled: false,
+      installment_total: n,
+      installment_number: idx + 1,
+      installment_group_id: groupId,
+    }));
+    const { error } = await ctx.supabase.from("transactions").insert(rows);
+    if (error) return { error: error.message };
+    return { ok: true };
+  }
+
   const { error } = await ctx.supabase.from("transactions").insert({
     user_id: ctx.userId,
     account_id: accountId,
     category_id: parsed.data.category_id,
-    amount_cents: reaisToCents(parsed.data.amount),
+    amount_cents: totalCents,
     kind: parsed.data.kind,
     occurred_on: parsed.data.occurred_on,
     description: parsed.data.description,

@@ -32,6 +32,10 @@ export function TransactionForm({ categories, defaultValues, onDone }: Props) {
   const [error, setError] = useState<string>();
   const [pending, start] = useTransition();
   const [mode, setMode] = useState<Mode>(defaultValues?.kind ?? "expense");
+  const [installments, setInstallments] = useState(1);
+  const [amountInput, setAmountInput] = useState(
+    defaultValues?.amount_cents != null ? (defaultValues.amount_cents / 100).toFixed(2) : "",
+  );
 
   const kind: "income" | "expense" = mode;
   const filteredCategories = categories.filter((c) => c.kind === kind);
@@ -93,9 +97,8 @@ export function TransactionForm({ categories, defaultValues, onDone }: Props) {
           min="0.01"
           required
           placeholder="Valor (R$)"
-          defaultValue={
-            defaultValues?.amount_cents != null ? (defaultValues.amount_cents / 100).toFixed(2) : ""
-          }
+          value={amountInput}
+          onChange={(e) => setAmountInput(e.target.value)}
           className={inputCls}
           style={inputStyle}
         />
@@ -128,6 +131,43 @@ export function TransactionForm({ categories, defaultValues, onDone }: Props) {
         className={inputCls}
         style={inputStyle}
       />
+
+      {!defaultValues?.id && mode === "expense" ? (
+        <div className="space-y-1">
+          <div className="flex items-center gap-2">
+            <label
+              htmlFor="tx-installments"
+              className="shrink-0 text-xs"
+              style={{ color: "var(--color-fg-muted)" }}
+            >
+              Parcelas
+            </label>
+            <input
+              id="tx-installments"
+              type="number"
+              name="installments"
+              min={1}
+              max={48}
+              value={installments}
+              onChange={(e) => {
+                const v = Number.parseInt(e.target.value || "1", 10);
+                setInstallments(Number.isInteger(v) ? Math.min(48, Math.max(1, v)) : 1);
+              }}
+              className={inputCls}
+              style={inputStyle}
+            />
+          </div>
+          {installments > 1 && Number.parseFloat(amountInput.replace(",", ".")) > 0 ? (
+            <p className="text-[11px]" style={{ color: "var(--color-fg-subtle)" }}>
+              {installments}× de R${" "}
+              {(Number.parseFloat(amountInput.replace(",", ".")) / installments)
+                .toFixed(2)
+                .replace(".", ",")}{" "}
+              (valor total dividido em {installments} meses)
+            </p>
+          ) : null}
+        </div>
+      ) : null}
 
       {error ? <p style={{ color: "var(--color-danger)" }}>{error}</p> : null}
 

@@ -15,6 +15,8 @@ export interface LedgerItem {
   occurred_on: string;
   category_id: string | null;
   exclude_from_totals?: boolean;
+  installment_number?: number | null;
+  installment_total?: number | null;
   category: { name: string; emoji: string | null; color: string | null } | null;
 }
 
@@ -96,10 +98,18 @@ export function TransactionRow({
   );
 
   const excluded = Boolean(item.exclude_from_totals);
+  const instLabel =
+    item.installment_total && item.installment_total > 1 && item.installment_number
+      ? `${item.installment_number}/${item.installment_total}`
+      : null;
   const title = item.description || item.category?.name || "(sem descrição)";
-  const subtitle = excluded
-    ? `${item.category?.name ?? "Sem categoria"} · fora dos totais`
-    : (item.category?.name ?? "Sem categoria");
+  const baseSub = item.category?.name ?? "Sem categoria";
+  const subtitleParts = [
+    baseSub,
+    instLabel ? `parcela ${instLabel}` : null,
+    excluded ? "fora dos totais" : null,
+  ].filter(Boolean);
+  const subtitle = subtitleParts.join(" · ");
 
   return (
     <li

@@ -35,7 +35,9 @@ export async function LancamentosTab({ userId, categories, month, filters }: Pro
 
   let txQuery = supabase
     .from("transactions")
-    .select("id, amount_cents, kind, occurred_on, description, category_id, exclude_from_totals")
+    .select(
+      "id, amount_cents, kind, occurred_on, description, category_id, exclude_from_totals, installment_number, installment_total",
+    )
     .eq("user_id", userId)
     .eq("is_recurring", false)
     .gte("occurred_on", monthStart)
@@ -47,7 +49,20 @@ export async function LancamentosTab({ userId, categories, month, filters }: Pro
   if (filters.kind) txQuery = txQuery.eq("kind", filters.kind);
   if (filters.q) txQuery = txQuery.ilike("description", `%${filters.q}%`);
 
-  const { data: txRows } = await txQuery;
+  const [{ data: txRows }, { data: installmentRows }] = await Promise.all([
+    txQuery,
+    supabase
+      .from("transactions")
+      .select(
+        "installment_group_id, description, amount_cents, occurred_on, installment_number, installment_total",
+      )
+      .eq("user_id", userId)
+      .eq("exclude_from_totals", false)
+      .not("installment_group_id", "is", null)
+      .gt("installment_total", 1)
+      .gte("occurred_on", monthStart)
+      .order("occurred_on", { ascending: true }),
+  ]);
 
   const categoryMap = new Map(categories.map((c) => [c.id, c]));
 
@@ -74,6 +89,8 @@ export async function LancamentosTab({ userId, categories, month, filters }: Pro
       occurred_on: t.occurred_on,
       category_id: t.category_id,
       exclude_from_totals: Boolean(t.exclude_from_totals),
+      installment_number: t.installment_number,
+      installment_total: t.installment_total,
       category: cat ? { name: cat.name, emoji: cat.emoji, color: cat.color } : null,
     });
     byDate.set(t.occurred_on, arr);
@@ -82,6 +99,43 @@ export async function LancamentosTab({ userId, categories, month, filters }: Pro
   const groups = dates.map((date) => ({ date, items: byDate.get(date) ?? [] }));
   const hasItems = (txRows ?? []).length > 0;
   const hasFilters = !!(filters.categoryId || filters.kind || filters.q);
+
+  type InstallmentSummary = {
+    groupId: string;
+    label: string;
+    current: number;
+    total: number;
+    monthlyCents: number;
+    endMonth: string; // YYYY-MM
+  };
+  const groupMap = new Map<string, InstallmentSummary>();
+  for (const r of installmentRows ?? []) {
+    const gid = r.installment_group_id as string;
+    const rowMonth = r.occurred_on.slice(0, 7);
+    const existing = groupMap.get(gid);
+    if (!existing) {
+      groupMap.set(gid, {
+        groupId: gid,
+        label: r.description || "Compra parcelada",
+        current: r.installment_number ?? 1,
+        total: r.installment_total ?? 1,
+        monthlyCents: r.amount_cents,
+        endMonth: rowMonth,
+      });
+    } else {
+      if (rowMonth > existing.endMonth) existing.endMonth = rowMonth;
+      if (rowMonth === month) {
+        existing.current = r.installment_number ?? existing.current;
+        existing.monthlyCents = r.amount_cents;
+      }
+    }
+  }
+  const activeInstallments = Array.from(groupMap.values()).sort((a, b) =>
+    a.endMonth < b.endMonth ? -1 : 1,
+  );
+  const reliefNextMonthCents = activeInstallments
+    .filter((g) => g.endMonth === month)
+    .reduce((s, g) => s + g.monthlyCents, 0);
 
   return (
     <div className="grid gap-4 lg:grid-cols-[1fr_360px]">
@@ -109,6 +163,40 @@ export async function LancamentosTab({ userId, categories, month, filters }: Pro
             <SelectableLedger groups={groups} categories={categories} />
           )}
         </GlassCard>
+
+        {activeInstallments.length > 0 ? (
+          <GlassCard>
+            <div className="mb-2 flex flex-wrap items-center justify-between gap-2">
+              <h2 className="text-sm font-semibold">Minhas parcelas e quando terminam</h2>
+              {reliefNextMonthCents > 0 ? (
+                <span className="text-xs font-medium" style={{ color: "var(--color-success)" }}>
+                  Alívio próximo mês: <MaskedBRL cents={reliefNextMonthCents} />
+                </span>
+              ) : null}
+            </div>
+            <ul className="space-y-2 text-xs">
+              {activeInstallments.map((g) => (
+                <li
+                  key={g.groupId}
+                  className="flex items-center justify-between gap-2 rounded-lg px-3 py-2"
+                  style={{ background: "var(--color-card)" }}
+                >
+                  <div className="min-w-0">
+                    <div className="truncate font-medium text-[#f5f2ea]">{g.label}</div>
+                    <div style={{ color: "var(--color-fg-subtle)" }}>
+                      Parcela {g.current}/{g.total} · termina em{" "}
+                      {g.endMonth.split("-").reverse().join("/")}
+                    </div>
+                  </div>
+                  <span className="shrink-0 font-mono" style={{ color: "var(--color-danger)" }}>
+                    <MaskedBRL cents={g.monthlyCents} />
+                    /mês
+                  </span>
+                </li>
+              ))}
+            </ul>
+          </GlassCard>
+        ) : null}
       </div>
 
       <GlassCard className="lg:sticky lg:top-20 lg:self-start">

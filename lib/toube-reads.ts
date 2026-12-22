@@ -104,11 +104,56 @@ async function financas(
         `${t.occurred_on} ${t.kind === "income" ? "+" : "-"}${formatBRL(t.amount_cents)}${t.description ? ` ${t.description}` : ""}`,
     )
     .join("\n");
+  const { data: instRows } = await supabase
+    .from("transactions")
+    .select(
+      "installment_group_id, description, amount_cents, occurred_on, installment_number, installment_total",
+    )
+    .eq("user_id", userId)
+    .eq("exclude_from_totals", false)
+    .not("installment_group_id", "is", null)
+    .gt("installment_total", 1)
+    .gte("occurred_on", first)
+    .order("occurred_on", { ascending: true });
+
+  const instMap = new Map<
+    string,
+    { label: string; cur: number; total: number; cents: number; end: string }
+  >();
+  for (const r of instRows ?? []) {
+    const gid = r.installment_group_id as string;
+    const mStr = r.occurred_on.slice(0, 7);
+    const prev = instMap.get(gid);
+    if (!prev) {
+      instMap.set(gid, {
+        label: r.description || "Compra parcelada",
+        cur: r.installment_number ?? 1,
+        total: r.installment_total ?? 1,
+        cents: r.amount_cents,
+        end: mStr,
+      });
+    } else {
+      if (mStr > prev.end) prev.end = mStr;
+      if (mStr === mes) {
+        prev.cur = r.installment_number ?? prev.cur;
+        prev.cents = r.amount_cents;
+      }
+    }
+  }
+  const parcelasTxt = instMap.size
+    ? `\nParcelas ativas:\n${Array.from(instMap.values())
+        .map(
+          (p) =>
+            `- ${p.label}: ${p.cur}/${p.total} (${formatBRL(p.cents)}/mês, termina em ${p.end.split("-").reverse().join("/")})`,
+        )
+        .join("\n")}`
+    : "";
+
   return `FINANÇAS ${mes} (${txs.length} lançamentos):
 Receitas ${formatBRL(income)} · Gastos ${formatBRL(expense)} · Saldo ${income - expense >= 0 ? "+" : ""}${formatBRL(income - expense)}
 Top gastos por categoria: ${top || "—"}
 Últimos lançamentos:
-${ultimos}`;
+${ultimos}${parcelasTxt}`;
 }
 
 async function rotina(supabase: Client, userId: string): Promise<string> {

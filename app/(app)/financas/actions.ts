@@ -91,6 +91,7 @@ export async function saveTransaction(fd: FormData): Promise<{ ok?: boolean; err
   const amountStr = (fd.get("amount")?.toString() ?? "").replace(",", ".");
   const amount = Number.parseFloat(amountStr);
   const ctx = await requireUser();
+  const rawInst = Number.parseInt(fd.get("installments")?.toString() ?? "1", 10);
   const res = await saveTransactionCore(ctx, {
     id: fd.get("id")?.toString() || undefined,
     category_id: fd.get("category_id")?.toString() || null,
@@ -98,6 +99,7 @@ export async function saveTransaction(fd: FormData): Promise<{ ok?: boolean; err
     kind: fd.get("kind")?.toString(),
     occurred_on: fd.get("occurred_on")?.toString(),
     description: fd.get("description")?.toString() || null,
+    installments: Number.isInteger(rawInst) && rawInst >= 1 ? rawInst : 1,
   });
   if (res.error) return { error: res.error };
   revalidatePath("/financas");
