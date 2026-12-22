@@ -41,6 +41,106 @@ export type Message = {
   proposals?: Proposal[];
 };
 
+type ToubeApiResponse = {
+  reply: string;
+  proposals?: { action: ToubeAction; args: Record<string, unknown> }[];
+  user_message_id?: string | null;
+  assistant_message_id?: string | null;
+  error?: string;
+};
+
+type ParsedSseFrame = {
+  event: string;
+  data: Record<string, unknown>;
+};
+
+function parseSseFrame(frame: string): ParsedSseFrame | null {
+  let event = "message";
+  const dataLines: string[] = [];
+  for (const rawLine of frame.split("\n")) {
+    if (!rawLine || rawLine.startsWith(":")) continue;
+    const sep = rawLine.indexOf(":");
+    const field = sep === -1 ? rawLine : rawLine.slice(0, sep);
+    const value = sep === -1 ? "" : rawLine.slice(sep + 1).replace(/^ /, "");
+    if (field === "event") event = value;
+    else if (field === "data") dataLines.push(value);
+  }
+  if (!dataLines.length) return null;
+  try {
+    return { event, data: JSON.parse(dataLines.join("\n")) as Record<string, unknown> };
+  } catch {
+    return null;
+  }
+}
+
+async function readToubeResponse(
+  res: Response,
+  fallbackError: string,
+  onDelta: (text: string) => void,
+): Promise<ToubeApiResponse> {
+  if (!res.ok) {
+    const data = (await res.json().catch(() => null)) as { error?: unknown } | null;
+    throw new Error(typeof data?.error === "string" && data.error ? data.error : fallbackError);
+  }
+  const ctype = res.headers.get("content-type") ?? "";
+  if (!ctype.includes("text/event-stream")) {
+    const data = (await res.json()) as ToubeApiResponse;
+    if (typeof data?.reply !== "string") throw new Error(data?.error ?? fallbackError);
+    return data;
+  }
+  if (!res.body) throw new Error(fallbackError);
+
+  const reader = res.body.getReader();
+  const decoder = new TextDecoder();
+  let buffer = "";
+  let donePayload: ToubeApiResponse | null = null;
+
+  const handleFrame = (frame: string) => {
+    const parsed = parseSseFrame(frame);
+    if (!parsed) return;
+    if (parsed.event === "delta") {
+      if (typeof parsed.data.text === "string" && parsed.data.text) onDelta(parsed.data.text);
+    } else if (parsed.event === "error") {
+      const msg =
+        typeof parsed.data.error === "string" && parsed.data.error
+          ? parsed.data.error
+          : fallbackError;
+      throw new Error(msg);
+    } else if (parsed.event === "done") {
+      if (typeof parsed.data.reply !== "string") throw new Error(fallbackError);
+      donePayload = parsed.data as unknown as ToubeApiResponse;
+    }
+  };
+
+  try {
+    while (true) {
+      const { value, done } = await reader.read();
+      if (value) {
+        buffer = (buffer + decoder.decode(value, { stream: true })).replace(/\r\n/g, "\n");
+      }
+      if (done) {
+        buffer = (buffer + decoder.decode()).replace(/\r\n/g, "\n");
+      }
+      let boundary = buffer.indexOf("\n\n");
+      while (boundary !== -1) {
+        const frame = buffer.slice(0, boundary);
+        buffer = buffer.slice(boundary + 2);
+        handleFrame(frame);
+        boundary = buffer.indexOf("\n\n");
+      }
+      if (done) {
+        if (buffer.trim()) handleFrame(buffer);
+        break;
+      }
+    }
+  } finally {
+    reader.releaseLock();
+  }
+
+  if (!donePayload) throw new Error(fallbackError);
+  return donePayload;
+}
+
 function DoubleCheckIcon({ className = "size-3.5" }: { className?: string }) {
   return (
     <svg
@@ -226,6 +326,7 @@ export function ToubeConversation({
   // Edição de mensagem enviada (estilo Gemini): índice da msg em edição + rascunho.
   const [editingIdx, setEditingIdx] = useState<number | null>(null);
   const [editText, setEditText] = useState("");
+  const [streamingText, setStreamingText] = useState<string | null>(null);
   useEffect(() => {
     setVoiceSupported(toubeVoice.supported);
     setVoiceOn(toubeVoice.enabled);
@@ -285,10 +386,10 @@ export function ToubeConversation({
     };
   }, []);
 
-  // biome-ignore lint/correctness/useExhaustiveDependencies: messages/sending são gatilhos de rolagem — o efeito só lê endRef, mas queremos rolar até o fim ao chegar mensagem nova ou surgir o "digitando"
+  // biome-ignore lint/correctness/useExhaustiveDependencies: messages/sending/streamingText são gatilhos de rolagem — o efeito só lê endRef, mas queremos rolar até o fim ao chegar mensagem nova ou texto em streaming
   useEffect(() => {
     endRef.current?.scrollIntoView({ behavior: motionDisabled ? "auto" : "smooth" });
-  }, [messages, sending, motionDisabled]);
+  }, [messages, sending, streamingText, motionDisabled]);
 
   useEffect(() => {
     onSendingChange?.(sending);
@@ -315,18 +416,24 @@ export function ToubeConversation({
       ...m,
       { role: "user", content: text, created_at: new Date().toISOString() },
     ]);
+    setStreamingText(null);
     setSending(true);
     hapticImpact("light");
     toubeVoice.prime(); // acorda o áudio já no envio — a fala entra sem engasgo
     try {
       const res = await fetch("/api/toube", {
         method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ message: text, session_id: sessionId }),
+        headers: {
+          "Content-Type": "application/json",
+          Accept: "text/event-stream",
+        },
+        body: JSON.stringify({ message: text, session_id: sessionId, stream: true }),
       });
-      const data = await res.json();
-      if (!res.ok) throw new Error(data.error ?? t("errTalk"));
+      const data = await readToubeResponse(res, t("errTalk"), (chunk) => {
+        setStreamingText((cur) => (cur ?? "") + chunk);
+      });
       const proposals = parseProposals(data);
+      setStreamingText(null);
       setMessages((m) => {
         const copy = [...m];
         // Atribui o id que o servidor devolveu à msg do usuário recém-enviada —
@@ -348,6 +455,7 @@ export function ToubeConversation({
       });
       void playVoice(data.reply);
     } catch (e) {
+      setStreamingText(null);
       setMessages(prevMessages);
       if (!hasOverride) {
         setInput((cur) => (cur.trim() ? cur : (prevInput ?? "")));
@@ -355,6 +463,7 @@ export function ToubeConversation({
       }
       setError(e instanceof Error ? e.message : t("errUnexpected"));
     } finally {
+      setStreamingText(null);
       setSending(false);
     }
   }
@@ -375,6 +484,7 @@ export function ToubeConversation({
     const prevMessages = messages;
     setError(undefined);
     setEditingIdx(null);
+    setStreamingText(null);
     setSending(true);
     toubeVoice.prime();
     // Poda otimista: a conversa recomeça na mensagem editada (igual ao servidor).
@@ -382,11 +492,21 @@ export function ToubeConversation({
     try {
       const res = await fetch("/api/toube", {
         method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ message: text, session_id: sessionId, edit_message_id: target.id }),
+        headers: {
+          "Content-Type": "application/json",
+          Accept: "text/event-stream",
+        },
+        body: JSON.stringify({
+          message: text,
+          session_id: sessionId,
+          edit_message_id: target.id,
+          stream: true,
+        }),
       });
-      const data = await res.json();
-      if (!res.ok) throw new Error(data.error ?? t("errEdit"));
+      const data = await readToubeResponse(res, t("errEdit"), (chunk) => {
+        setStreamingText((cur) => (cur ?? "") + chunk);
+      });
+      setStreamingText(null);
       setMessages((m) => [
         ...m,
         {
@@ -399,9 +519,11 @@ export function ToubeConversation({
       ]);
       void playVoice(data.reply);
     } catch (e) {
+      setStreamingText(null);
       setMessages(prevMessages);
       setError(e instanceof Error ? e.message : t("errUnexpected"));
     } finally {
+      setStreamingText(null);
       setSending(false);
     }
   }
@@ -412,17 +534,23 @@ export function ToubeConversation({
     if (!last || last.role !== "assistant" || busy || recording) return;
     const prevMessages = messages;
     setError(undefined);
+    setStreamingText(null);
     setSending(true);
     toubeVoice.prime();
     setMessages((m) => m.slice(0, -1)); // remove otimista; o servidor apaga a dele
     try {
       const res = await fetch("/api/toube", {
         method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ session_id: sessionId, regenerate: true }),
+        headers: {
+          "Content-Type": "application/json",
+          Accept: "text/event-stream",
+        },
+        body: JSON.stringify({ session_id: sessionId, regenerate: true, stream: true }),
       });
-      const data = await res.json();
-      if (!res.ok) throw new Error(data.error ?? t("errRegen"));
+      const data = await readToubeResponse(res, t("errRegen"), (chunk) => {
+        setStreamingText((cur) => (cur ?? "") + chunk);
+      });
+      setStreamingText(null);
       setMessages((m) => [
         ...m,
         {
@@ -435,9 +563,11 @@ export function ToubeConversation({
       ]);
       void playVoice(data.reply);
     } catch (e) {
+      setStreamingText(null);
       setMessages(prevMessages);
       setError(e instanceof Error ? e.message : t("errUnexpected"));
     } finally {
+      setStreamingText(null);
       setSending(false);
     }
   }
@@ -900,7 +1030,19 @@ export function ToubeConversation({
             );
           })}
 
-          {sending ? (
+          {sending && streamingText !== null ? (
+            <motion.output
+              key="vie-streaming-bubble"
+              initial={motionDisabled ? false : { opacity: 0, y: 6, scale: 0.98 }}
+              animate={{ opacity: 1, y: 0, scale: 1 }}
+              exit={motionDisabled ? undefined : { opacity: 0, scale: 0.96 }}
+              transition={bubbleSpring}
+              className={`${bubbleBase} vie-bubble--assistant max-w-[88%] self-start rounded-bl-sm sm:max-w-[78%]`}
+              aria-live="polite"
+            >
+              {streamingText}
+            </motion.output>
+          ) : sending ? (
             <motion.output
               key="vie-typing-indicator"
               initial={motionDisabled ? false : { opacity: 0, y: 6, scale: 0.96 }}

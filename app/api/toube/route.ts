@@ -13,7 +13,39 @@ const bodySchema = z.object({
   edit_message_id: z.string().uuid().optional(),
   // Regenerar: apaga a ÚLTIMA resposta do assistente e gera outra no lugar.
   regenerate: z.boolean().optional(),
+  // Streaming SSE opcional (também ativado via header `Accept: text/event-stream`).
+  stream: z.boolean().optional(),
 });
+
+function classifyToubeError(e: unknown): { error: string; status: 503 | 502 } {
+  const raw = e instanceof Error ? e.message : "";
+  const overloaded = /\b(429|500|502|503|504|1305)\b|rate|overloaded|sobrecarreg|tentativas/i.test(
+    raw,
+  );
+  return {
+    error: overloaded
+      ? "O assistente está temporariamente sobrecarregado. Tente novamente em alguns instantes."
+      : "Não consegui falar com o Vie agora. Tente novamente em alguns instantes.",
+    status: overloaded ? 503 : 502,
+  };
+}
+
+function buildDonePayload(
+  turn: Awaited<ReturnType<typeof runToubeTurn>>,
+  userMessageId: string | null,
+) {
+  const ids = {
+    user_message_id: userMessageId,
+    assistant_message_id: turn.assistantMessageId,
+  };
+  return turn.result.kind === "proposals"
+    ? { reply: turn.result.text, proposals: turn.result.proposals, ...ids }
+    : { reply: turn.result.text, ...ids };
+}
+
+function formatSse(event: "delta" | "done" | "error", data: unknown): string {
+  return `event: ${event}\ndata: ${JSON.stringify(data)}\n\n`;
+}
 
 // Resolve a sessão ativa: a pedida (se for do usuário), senão a mais recente,
 // senão cria uma. Garante que sempre há uma sessão pra ler/gravar.
@@ -92,11 +124,13 @@ export async function POST(req: Request) {
   let sessionId: string;
   let editMessageId: string | undefined;
   let regenerate = false;
+  let wantsStream = (req.headers.get("accept") ?? "").includes("text/event-stream");
   try {
     const body = bodySchema.parse(await req.json());
     message = body.message ?? "";
     editMessageId = body.edit_message_id;
     regenerate = body.regenerate === true;
+    if (body.stream === true) wantsStream = true;
     if (!regenerate && !message) throw new Error("mensagem obrigatória");
     // Confirma que a sessão é do usuário (senão resolve a ativa).
     sessionId = await activeSession(supabase, user.id, body.session_id);
@@ -166,25 +200,97 @@ export async function POST(req: Request) {
   if (!sess?.title && message) patch.title = message.slice(0, 60);
   await supabase.from("toube_sessions").update(patch).eq("id", sessionId).eq("user_id", user.id);
 
+  if (wantsStream) {
+    const encoder = new TextEncoder();
+    const abortController = new AbortController();
+    const onReqAbort = () => abortController.abort(req.signal.reason);
+    if (req.signal.aborted) {
+      abortController.abort(req.signal.reason);
+    } else {
+      req.signal.addEventListener("abort", onReqAbort, { once: true });
+    }
+
+    let closed = false;
+    const stream = new ReadableStream<Uint8Array>({
+      async start(controller) {
+        const send = (event: "delta" | "done" | "error", data: unknown) => {
+          if (closed || abortController.signal.aborted) return;
+          try {
+            controller.enqueue(encoder.encode(formatSse(event, data)));
+          } catch {
+            closed = true;
+          }
+        };
+        const finish = () => {
+          if (closed) return;
+          closed = true;
+          try {
+            controller.close();
+          } catch {
+            /* stream já encerrado */
+          }
+        };
+
+        try {
+          const turn = await runToubeTurn(
+            { supabase, userId: user.id },
+            {
+              sessionId,
+              excludeMessageId: previousAssistantId ?? undefined,
+              signal: abortController.signal,
+              onDelta: (text) => send("delta", { text }),
+            },
+          );
+
+          if (abortController.signal.aborted) return;
+
+          // Só remove a resposta anterior após a nova resposta válida estar persistida.
+          if (previousAssistantId && turn.assistantMessageId) {
+            await supabase
+              .from("toube_messages")
+              .delete()
+              .eq("id", previousAssistantId)
+              .eq("user_id", user.id);
+          }
+
+          send("done", buildDonePayload(turn, userMessageId));
+        } catch (e) {
+          if (!abortController.signal.aborted) {
+            console.error("[api/toube] erro no stream:", e);
+            send("error", classifyToubeError(e));
+          }
+        } finally {
+          req.signal.removeEventListener("abort", onReqAbort);
+          finish();
+        }
+      },
+      cancel() {
+        closed = true;
+        abortController.abort();
+        req.signal.removeEventListener("abort", onReqAbort);
+      },
+    });
+
+    return new Response(stream, {
+      status: 200,
+      headers: {
+        "Content-Type": "text/event-stream; charset=utf-8",
+        "Cache-Control": "no-cache, no-transform",
+        Connection: "keep-alive",
+      },
+    });
+  }
+
   let turn: Awaited<ReturnType<typeof runToubeTurn>>;
   try {
     turn = await runToubeTurn(
       { supabase, userId: user.id },
-      { sessionId, excludeMessageId: previousAssistantId ?? undefined },
+      { sessionId, excludeMessageId: previousAssistantId ?? undefined, signal: req.signal },
     );
   } catch (e) {
     console.error("[api/toube] erro ao responder:", e);
-    const raw = e instanceof Error ? e.message : "";
-    const overloaded =
-      /\b(429|500|502|503|504|1305)\b|rate|overloaded|sobrecarreg|tentativas/i.test(raw);
-    return NextResponse.json(
-      {
-        error: overloaded
-          ? "O assistente está temporariamente sobrecarregado. Tente novamente em alguns instantes."
-          : "Não consegui falar com o Vie agora. Tente novamente em alguns instantes.",
-      },
-      { status: overloaded ? 503 : 502 },
-    );
+    const { error, status } = classifyToubeError(e);
+    return NextResponse.json({ error }, { status });
   }
 
   // Só remove a resposta anterior após a nova resposta válida estar persistida.
@@ -198,13 +304,5 @@ export async function POST(req: Request) {
 
   // Os ids voltam pro cliente: sem eles não dá pra editar/regenerar o que
   // acabou de ser enviado.
-  const ids = {
-    user_message_id: userMessageId,
-    assistant_message_id: turn.assistantMessageId,
-  };
-  return NextResponse.json(
-    turn.result.kind === "proposals"
-      ? { reply: turn.result.text, proposals: turn.result.proposals, ...ids }
-      : { reply: turn.result.text, ...ids },
-  );
+  return NextResponse.json(buildDonePayload(turn, userMessageId));
 }

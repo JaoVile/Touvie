@@ -19,6 +19,23 @@ export type GeminiChatResponse = {
   }[];
 };
 
+type GeminiToolCallDelta = {
+  index?: number;
+  id?: string;
+  type?: "function";
+  function?: { name?: string; arguments?: string };
+};
+
+type GeminiChatStreamChunk = {
+  choices?: {
+    finish_reason?: string | null;
+    delta?: {
+      content?: string;
+      tool_calls?: GeminiToolCallDelta[];
+    };
+  }[];
+};
+
 type GeminiGenerateResponse = {
   candidates?: { content?: { parts?: { text?: string }[] } }[];
 };
@@ -95,7 +112,10 @@ export async function fetchWithRetry(
 }
 
 /** Chat completion no endpoint OpenAI-compatível do Gemini (com retry/backoff). */
-export async function geminiChat(body: Record<string, unknown>): Promise<GeminiChatResponse> {
+export async function geminiChat(
+  body: Record<string, unknown>,
+  opts?: { signal?: AbortSignal },
+): Promise<GeminiChatResponse> {
   const key = geminiApiKey();
   const { model: _ignoredModel, ...rest } = body;
   const payload = { ...rest, model: geminiModel() };
@@ -105,10 +125,131 @@ export async function geminiChat(body: Record<string, unknown>): Promise<GeminiC
       method: "POST",
       headers: { Authorization: `Bearer ${key}`, "Content-Type": "application/json" },
       body: JSON.stringify(payload),
+      signal: opts?.signal,
     },
     "Gemini",
   );
   return (await res.json()) as GeminiChatResponse;
+}
+
+/**
+ * Chat completion em streaming (SSE) no endpoint OpenAI-compatível do Gemini.
+ * Reúne o `GeminiChatResponse` completo (incluindo `tool_calls` fragmentados
+ * por índice) e só chama `onDelta` para tokens de texto enquanto nenhuma
+ * `tool_call` tiver aparecido na resposta.
+ */
+export async function geminiChatStream(
+  body: Record<string, unknown>,
+  opts?: { signal?: AbortSignal; onDelta?: (text: string) => void },
+): Promise<GeminiChatResponse> {
+  const key = geminiApiKey();
+  const { model: _ignoredModel, ...rest } = body;
+  const payload = { ...rest, model: geminiModel(), stream: true };
+  const res = await fetchWithRetry(
+    GEMINI_CHAT_URL,
+    {
+      method: "POST",
+      headers: {
+        Authorization: `Bearer ${key}`,
+        "Content-Type": "application/json",
+        Accept: "text/event-stream",
+      },
+      body: JSON.stringify(payload),
+      signal: opts?.signal,
+    },
+    "Gemini stream",
+  );
+
+  if (!res.body) {
+    return (await res.json()) as GeminiChatResponse;
+  }
+
+  const reader = res.body.getReader();
+  const decoder = new TextDecoder();
+  let buffer = "";
+  let content = "";
+  let finishReason: string | null = null;
+  let sawToolCalls = false;
+  const toolCallsMap = new Map<
+    number,
+    { id?: string; type?: "function"; function: { name: string; arguments: string } }
+  >();
+
+  const processLine = (rawLine: string) => {
+    const line = rawLine.trim();
+    if (!line || line.startsWith(":") || !line.startsWith("data:")) return;
+    const data = line.slice(5).trim();
+    if (!data || data === "[DONE]") return;
+
+    let chunk: GeminiChatStreamChunk;
+    try {
+      chunk = JSON.parse(data) as GeminiChatStreamChunk;
+    } catch (e) {
+      console.warn("[gemini] chunk SSE inválido:", e);
+      return;
+    }
+
+    const choice = chunk.choices?.[0];
+    if (!choice) return;
+    if (choice.finish_reason) finishReason = choice.finish_reason;
+
+    const delta = choice.delta;
+    if (delta?.tool_calls?.length) {
+      sawToolCalls = true;
+      for (const tc of delta.tool_calls) {
+        const idx = tc.index ?? 0;
+        let entry = toolCallsMap.get(idx);
+        if (!entry) {
+          entry = { type: "function", function: { name: "", arguments: "" } };
+          toolCallsMap.set(idx, entry);
+        }
+        if (tc.id) entry.id = tc.id;
+        if (tc.type) entry.type = tc.type;
+        if (tc.function?.name) entry.function.name += tc.function.name;
+        if (tc.function?.arguments) entry.function.arguments += tc.function.arguments;
+      }
+    }
+
+    if (delta?.content) {
+      content += delta.content;
+      if (!sawToolCalls && opts?.onDelta) opts.onDelta(delta.content);
+    }
+  };
+
+  try {
+    while (true) {
+      if (opts?.signal?.aborted) {
+        await reader.cancel().catch(() => {});
+        throw opts.signal.reason ?? new Error("aborted");
+      }
+      const { value, done } = await reader.read();
+      if (done) break;
+      buffer += decoder.decode(value, { stream: true });
+      const lines = buffer.split(/\r?\n/);
+      buffer = lines.pop() ?? "";
+      for (const line of lines) processLine(line);
+    }
+    buffer += decoder.decode();
+    if (buffer.trim()) processLine(buffer);
+  } finally {
+    reader.releaseLock();
+  }
+
+  const toolCalls = Array.from(toolCallsMap.entries())
+    .sort(([a], [b]) => a - b)
+    .map(([, tc]) => tc);
+
+  return {
+    choices: [
+      {
+        finish_reason: finishReason,
+        message: {
+          content: content || undefined,
+          tool_calls: toolCalls.length ? toolCalls : undefined,
+        },
+      },
+    ],
+  };
 }
 
 /**

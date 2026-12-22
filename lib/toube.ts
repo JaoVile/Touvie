@@ -1,4 +1,4 @@
-import { geminiChat } from "./gemini";
+import { geminiChat, geminiChatStream } from "./gemini";
 
 // Cliente do assistente Vie. Usa exclusivamente o Gemini (`GEMINI_API_KEY`,
 // `gemini-flash-latest` ou `GEMINI_MODEL`) via `geminiChat()` em lib/gemini.ts.
@@ -524,14 +524,27 @@ function parseToolArgs(raw: string | undefined, toolName: string): Record<string
   }
 }
 
-async function vieChat(messages: WireMessage[], toolChoice: "auto" | "required" = "auto") {
-  const data = await geminiChat({
+type VieChatOpts = {
+  signal?: AbortSignal;
+  onDelta?: (text: string) => void;
+};
+
+async function vieChat(
+  messages: WireMessage[],
+  toolChoice: "auto" | "required" = "auto",
+  opts?: VieChatOpts,
+) {
+  const body = {
     tools: toolChoice === "required" ? TOOLS : [...TOOLS, ...READ_TOOLS],
     tool_choice: toolChoice,
     messages,
     temperature: 0.8,
     max_tokens: 4096,
-  });
+  };
+  const data =
+    opts?.onDelta && toolChoice === "auto"
+      ? await geminiChatStream(body, { signal: opts.signal, onDelta: opts.onDelta })
+      : await geminiChat(body, { signal: opts?.signal });
   return data.choices?.[0];
 }
 
@@ -568,6 +581,7 @@ export async function toubeReply(
   metasContext?: string,
   readTool?: ToubeReadTool,
   locale: ToubeLocale = "pt-BR",
+  opts?: VieChatOpts,
 ): Promise<ToubeResult> {
   // O contexto das metas ativas entra no system prompt (montado pelo route handler).
   // O override de idioma vai POR ÚLTIMO, depois do contexto — última instrução vence.
@@ -582,7 +596,8 @@ export async function toubeReply(
   const stashedProposals: ToubeProposal[] = [];
 
   for (let round = 0; round < 2; round++) {
-    const choice = await vieChat(messages);
+    if (opts?.signal?.aborted) throw opts.signal.reason ?? new Error("aborted");
+    const choice = await vieChat(messages, "auto", opts);
     const msg = choice?.message;
     const truncated = choice?.finish_reason === "length";
     if (truncated) {
@@ -610,6 +625,7 @@ export async function toubeReply(
         const name = c.function?.name ?? "";
         const args = parseToolArgs(c.function?.arguments, name);
         if (!args) continue;
+        if (opts?.signal?.aborted) throw opts.signal.reason ?? new Error("aborted");
         const content = await readTool(name, args);
         // Preserva o objeto original (mantém `type:"function"` exigido pelo protocolo) e
         // garante o mesmo id do resultado.
@@ -649,7 +665,12 @@ export async function toubeReply(
     // deixar passar — a pessoa fica esperando um lembrete que nunca foi criado.
     // Uma segunda chance, agora obrigando a ferramenta de ação.
     if (text && claimsAction(text, locale)) {
-      const forcedChoice = await vieChat(messages, "required").catch(() => null);
+      const forcedChoice = await vieChat(messages, "required", { signal: opts?.signal }).catch(
+        (e) => {
+          if (opts?.signal?.aborted) throw e;
+          return null;
+        },
+      );
       const forcedTruncated = forcedChoice?.finish_reason === "length";
       if (forcedTruncated) {
         console.warn("[toube] resposta forçada truncada (finish_reason=length)");

@@ -207,7 +207,12 @@ export async function buildMetasContext(
  */
 export async function runToubeTurn(
   ctx: ToubeCtx,
-  opts: { sessionId: string; excludeMessageId?: string },
+  opts: {
+    sessionId: string;
+    excludeMessageId?: string;
+    signal?: AbortSignal;
+    onDelta?: (text: string) => void;
+  },
 ): Promise<{ result: ToubeResult; assistantMessageId: string | null }> {
   // Idioma da conversa = o mesmo `profiles.locale` que manda no next-intl, então o
   // Toube fala a língua da interface — inclusive no Telegram, que não tem cookie.
@@ -260,7 +265,10 @@ export async function runToubeTurn(
     metasContext,
     (tool, args) => executeToubeRead(ctx.supabase, ctx.userId, tool, args),
     locale,
+    { signal: opts.signal, onDelta: opts.onDelta },
   );
+
+  if (opts.signal?.aborted) throw opts.signal.reason ?? new Error("aborted");
 
   // logar_serie: o modelo às vezes casa o exercício ERRADO (chumba um id do
   // catálogo pra algo que a pessoa nem citou). O id é a fonte da verdade —
