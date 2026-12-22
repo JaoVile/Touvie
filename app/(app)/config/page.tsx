@@ -44,7 +44,6 @@ import { QualityPicker } from "./QualityPicker";
 import { SoundCredits } from "./SoundCredits";
 import { SoundscapePicker } from "./SoundscapePicker";
 import { StarsToggle } from "./StarsToggle";
-import { TelegramSection } from "./TelegramSection";
 import { ThemePicker } from "./ThemePicker";
 import { ToubeHistoryManager } from "./ToubeHistoryManager";
 import { ToubeVoicePicker } from "./ToubeVoicePicker";
@@ -385,7 +384,7 @@ export default async function ConfigPage(props: {
                     <NotifyChannels
                       devices={pushDevices}
                       initialPush={profile?.notify_push ?? true}
-                      initialTelegram={profile?.notify_telegram ?? true}
+                      initialTelegram={false}
                     />
                     <div
                       className="mt-4 border-t pt-3"
@@ -402,17 +401,7 @@ export default async function ConfigPage(props: {
                   </FoldCard>
                 </Reveal>
 
-                <Reveal className="min-w-0" delay={1 * STAGGER_MS}>
-                  <FoldCard index={idx()} className="min-w-0">
-                    <CardHead icon={Send} title="Telegram" />
-                    <p className="mb-3 text-sm" style={{ color: "var(--color-fg-muted)" }}>
-                      Receba lembretes da sua rotina.
-                    </p>
-                    <TelegramSection chatId={profile?.telegram_chat_id ?? null} />
-                  </FoldCard>
-                </Reveal>
-
-                <Reveal className="min-w-0" delay={3 * STAGGER_MS}>
+                <Reveal className="min-w-0" delay={2 * STAGGER_MS}>
                   <FoldCard index={idx()} className="min-w-0">
                     <CardHead icon={ScrollText} title="Log Geral" />
                     <p className="mb-3 text-sm" style={{ color: "var(--color-fg-muted)" }}>

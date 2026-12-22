@@ -446,7 +446,7 @@ export function PreferencesClient({ setup }: { setup: NotificationSetup }) {
                   color: "#c2def4",
                 }}
               >
-                {setup.telegramConnected ? "Push + Telegram" : "Push"}
+                Push no app
               </span>
             }
           />
@@ -454,30 +454,8 @@ export function PreferencesClient({ setup }: { setup: NotificationSetup }) {
           <NotifyChannels
             devices={setup.devices}
             initialPush={setup.notifyPush}
-            initialTelegram={setup.notifyTelegram}
+            initialTelegram={false}
           />
-
-          <div
-            className="mt-4 flex items-center justify-between gap-2 rounded-xl border px-3 py-2.5 text-xs"
-            style={{
-              background: "rgba(6, 12, 28, 0.45)",
-              borderColor: "rgba(255, 255, 255, 0.12)",
-            }}
-          >
-            <span className="flex items-center gap-2 text-[#d7e5f5]">
-              <Send size={13} className="shrink-0 text-[#f0e4b0]" aria-hidden="true" />
-              {setup.telegramConnected
-                ? "Telegram vinculado e pronto."
-                : "Telegram ainda não vinculado."}
-            </span>
-            <Link
-              href="/config?tab=avancado"
-              className="focus-gold inline-flex shrink-0 items-center gap-1 font-semibold text-[#f0e4b0] hover:underline"
-            >
-              <span>{setup.telegramConnected ? "Gerenciar" : "Conectar"}</span>
-              <ArrowRight size={12} aria-hidden="true" />
-            </Link>
-          </div>
 
           <div
             className="mt-4 rounded-xl border px-3 py-3"

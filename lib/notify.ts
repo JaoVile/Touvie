@@ -1,7 +1,6 @@
 import { logEvent } from "@/lib/logger";
 import { sendPushToUser } from "@/lib/push";
 import type { Database } from "@/lib/supabase/types";
-import { sendMessage } from "@/lib/telegram";
 import type { SupabaseClient } from "@supabase/supabase-js";
 
 type Admin = SupabaseClient<Database>;
@@ -79,7 +78,7 @@ export async function notifyUser(
 ): Promise<NotifyResult> {
   const { data: prof, error: profErr } = await admin
     .from("profiles")
-    .select("telegram_chat_id, notify_push, notify_telegram")
+    .select("notify_push")
     .eq("id", userId)
     .maybeSingle();
 
@@ -102,61 +101,28 @@ export async function notifyUser(
   }
   if (!prof) return result;
 
-  const tarefas: Promise<unknown>[] = [];
-
   if (prof.notify_push) {
-    tarefas.push(
-      sendPushToUser(admin, userId, {
+    try {
+      result.push = await sendPushToUser(admin, userId, {
         title: input.title ?? "Touvie",
         body: toPushBody(input.text),
         url: input.url ?? "/",
         ...(input.tag ? { tag: input.tag } : {}),
-      })
-        .then((n) => {
-          result.push = n;
-        })
-        .catch((err) => {
-          // Não derruba o Telegram — mas NÃO fica mudo. Este catch engolia
-          // qualquer exceção do push (ex.: setVapidDetails lançando com env
-          // malformada na Vercel), e o sintoma era "nenhum aparelho ativo"
-          // sem uma linha de log em lugar nenhum.
-          logEvent({
-            userId,
-            eventType: "cron",
-            source: "push",
-            status: "error",
-            messagePreview: err instanceof Error ? err.message : "push lancou",
-            metadata: { motivo: "push_lancou" },
-          });
-        }),
-    );
+      });
+    } catch (err) {
+      logEvent({
+        userId,
+        eventType: "cron",
+        source: "push",
+        status: "error",
+        messagePreview: err instanceof Error ? err.message : "push lancou",
+        metadata: { motivo: "push_lancou" },
+      });
+    }
   }
 
-  if (prof.notify_telegram && prof.telegram_chat_id) {
-    tarefas.push(
-      sendMessage(prof.telegram_chat_id, input.text)
-        .then(() => {
-          result.telegram = true;
-        })
-        .catch((err) => {
-          // Idem: um canal caindo não leva o outro junto, mas some do log nunca.
-          logEvent({
-            userId,
-            eventType: "cron",
-            source: "telegram",
-            status: "error",
-            messagePreview: err instanceof Error ? err.message : "telegram lancou",
-            metadata: { motivo: "telegram_lancou" },
-          });
-        }),
-    );
-  }
-
-  await Promise.all(tarefas);
-
-  // Nenhum destino é a falha SILENCIOSA mais provável — e hoje ela não deixa
-  // rastro nenhum. Registrar aqui é o que responde "não chegou, por quê?".
-  if (result.push === 0 && !result.telegram) {
+  // Nenhum aparelho registrado é a falha silenciosa mais provável.
+  if (result.push === 0) {
     logEvent({
       userId,
       eventType: "cron",
@@ -164,10 +130,8 @@ export async function notifyUser(
       status: "warning",
       messagePreview: input.text.slice(0, 40),
       metadata: {
-        motivo: "sem_destino",
+        motivo: "sem_aparelho_push",
         notify_push: prof.notify_push,
-        notify_telegram: prof.notify_telegram,
-        tem_chat_id: Boolean(prof.telegram_chat_id),
       },
     });
   }

@@ -48,7 +48,7 @@ export async function GET(req: Request) {
     .select(
       "id, notify_push, notify_telegram, notify_window_enabled, notify_window_start, notify_window_end, notify_categories",
     )
-    .or("notify_push.eq.true,notify_telegram.eq.true");
+    .eq("notify_push", true);
 
   // Consulta que falha deixava `profiles` null e a rodada respondia
   // `ok: true, reason: "no_subscribers"` ANTES do logEvent — uma rodada

@@ -107,7 +107,7 @@ function Switch({
   );
 }
 
-export function NotifyChannels({ devices, initialPush, initialTelegram }: Props) {
+export function NotifyChannels({ devices, initialPush }: Props) {
   const t = useTranslations("config.notifyChannels");
   const tInstall = useTranslations("config.installApp");
 
@@ -117,7 +117,6 @@ export function NotifyChannels({ devices, initialPush, initialTelegram }: Props)
   const [deviceList, setDeviceList] = useState(devices);
 
   const [pushOn, setPushOn] = useState(initialPush);
-  const [telegramOn, setTelegramOn] = useState(initialTelegram);
   const [channelsBusy, setChannelsBusy] = useState(false);
 
   const [subscribing, setSubscribing] = useState(false);
@@ -340,29 +339,19 @@ export function NotifyChannels({ devices, initialPush, initialTelegram }: Props)
     });
   }
 
-  function toggle(channel: "push" | "telegram", value: boolean) {
-    const nextPush = channel === "push" ? value : pushOn;
-    const nextTelegram = channel === "telegram" ? value : telegramOn;
+  function togglePush(value: boolean) {
     const prevPush = pushOn;
-    const prevTelegram = telegramOn;
-    setPushOn(nextPush);
-    setTelegramOn(nextTelegram);
+    setPushOn(value);
     setChannelsBusy(true);
     start(async () => {
       try {
-        const res = await updateNotifyChannels(nextPush, nextTelegram);
+        const res = await updateNotifyChannels(value, false);
         if (res.error) {
           setPushOn(prevPush);
-          setTelegramOn(prevTelegram);
           setError(res.error);
         }
       } catch {
-        // Antes, o `setChannelsBusy(false)` morava só no caminho feliz: uma
-        // action que LANÇA deixava os dois interruptores desabilitados PRA
-        // SEMPRE, exibindo um valor que o banco nunca gravou. O `finally`
-        // abaixo é o que garante a saída; aqui só desfazemos o otimismo.
         setPushOn(prevPush);
-        setTelegramOn(prevTelegram);
         setError(t("enableFailed"));
       } finally {
         setChannelsBusy(false);
@@ -384,44 +373,35 @@ export function NotifyChannels({ devices, initialPush, initialTelegram }: Props)
           return;
         }
         const push = res.push ?? 0;
-        const telegram = !!res.telegram;
-        // notifyUser devolve {push:0, telegram:false} SEM erro quando não há
-        // canal ligado ou nenhum aparelho registrado — pintar "Enviado." nesse
-        // caso seria mentir. Só é sucesso se algo de fato saiu por algum canal.
-        if (push === 0 && !telegram) {
-          setTestWarning(t("testNone"));
+        if (push === 0) {
+          setTestWarning(
+            "Nenhum aparelho registrado para receber notificações. Toque em 'Ativar neste aparelho' acima.",
+          );
           return;
         }
-        setTestInfo(t("testResult", { push, telegram: telegram ? "true" : "false" }));
+        setTestInfo(`Notificação de teste enviada para ${push} aparelho(s).`);
       } catch {
         setError(t("testFailed"));
       }
     });
   }
 
-  const noneOn = !pushOn && !telegramOn;
+  const noneOn = !pushOn;
 
   return (
     <div className="space-y-4 text-sm">
-      <p style={{ color: "var(--color-fg-muted)" }}>{t("description")}</p>
+      <p style={{ color: "var(--color-fg-muted)" }}>
+        As notificações do Touvie são enviadas diretamente neste app (Push nativo).
+      </p>
 
       <div className="space-y-3">
         <div className="flex items-center justify-between gap-3">
           <span className="font-medium">{t("push")}</span>
           <Switch
             checked={pushOn}
-            onChange={(v) => toggle("push", v)}
+            onChange={(v) => togglePush(v)}
             disabled={channelsBusy}
             label={t("push")}
-          />
-        </div>
-        <div className="flex items-center justify-between gap-3">
-          <span className="font-medium">{t("telegram")}</span>
-          <Switch
-            checked={telegramOn}
-            onChange={(v) => toggle("telegram", v)}
-            disabled={channelsBusy}
-            label={t("telegram")}
           />
         </div>
       </div>
