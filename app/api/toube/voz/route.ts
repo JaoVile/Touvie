@@ -1,8 +1,10 @@
 import { spawn } from "node:child_process";
 import { randomUUID } from "node:crypto";
-import { readFile, unlink } from "node:fs/promises";
+import { constants } from "node:fs";
+import { access, readFile, unlink } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
+import { createClient } from "@/lib/supabase/server";
 
 // Voz do Toube — vozes neurais do Edge (Microsoft) via edge-tts: qualidade de
 // estúdio, grátis, sem chave. PRECISA de internet (o cérebro do Toube também
@@ -56,6 +58,12 @@ async function edgeSynth(text: string, spec: VoiceSpec): Promise<ArrayBuffer | n
 }
 
 export async function POST(req: Request) {
+  const supabase = await createClient();
+  const {
+    data: { user },
+  } = await supabase.auth.getUser();
+  if (!user) return new Response("unauthenticated", { status: 401 });
+
   let text = "";
   let voice = "";
   try {
@@ -68,6 +76,12 @@ export async function POST(req: Request) {
   text = text.trim().slice(0, 2000); // teto pra não gerar áudios gigantes
   if (!text) return new Response("texto vazio", { status: 400 });
   const spec = VOICES[voice] ?? VOICES.hyunsu8; // fallback = a voz oficial
+
+  try {
+    await access(EDGE_TTS_BIN, constants.X_OK);
+  } catch {
+    return new Response("edge-tts indisponível neste ambiente", { status: 503 });
+  }
 
   const audio = await edgeSynth(text, spec);
   if (!audio) return new Response("falha na síntese de voz", { status: 503 });

@@ -1,13 +1,10 @@
+import { fetchWithRetry, geminiApiKey, geminiModel } from "./gemini";
+
 // Visão via Gemini (Google AI Studio, free tier). Usada pelo OCR da leitura
 // (`geminiOcr`) e pelo anexo-imagem do Toube (`geminiVision`). A key vive só no
 // servidor (GEMINI_API_KEY, gerada em https://aistudio.google.com/apikey — grátis).
 // limite de requisições/dia; sem key ou estourando o limite, o chamador degrada (503).
-// Alias que aponta sempre pro flash mais recente utilizável — evita que a
-// integração "apodreça" quando o Google aposenta um modelo pinado (ex.: 2.5-flash
-// virou "no longer available to new users"). Trocar por um ID fixo se precisar
-// travar comportamento.
-const MODEL = "gemini-flash-latest";
-const API_URL = `https://generativelanguage.googleapis.com/v1beta/models/${MODEL}:generateContent`;
+// Respeita `GEMINI_MODEL` quando definido; senão usa `gemini-flash-latest`.
 
 type GeminiResponse = {
   candidates?: { content?: { parts?: { text?: string }[] } }[];
@@ -26,27 +23,27 @@ async function geminiVisionCall(
   prompt: string,
   maxTokens: number,
 ): Promise<string> {
-  const key = process.env.GEMINI_API_KEY;
-  if (!key) throw new Error("GEMINI_API_KEY não configurada");
+  const key = geminiApiKey();
+  const url = `https://generativelanguage.googleapis.com/v1beta/models/${geminiModel()}:generateContent`;
   const { mimeType, data } = splitDataUrl(dataUrl);
-  const res = await fetch(API_URL, {
-    method: "POST",
-    // Key no header (não na URL) — a doc atual do Gemini usa x-goog-api-key e
-    // assim a chave não vaza em logs de acesso/proxy.
-    headers: { "Content-Type": "application/json", "x-goog-api-key": key },
-    body: JSON.stringify({
-      contents: [
-        {
-          parts: [{ text: prompt }, { inline_data: { mime_type: mimeType, data } }],
-        },
-      ],
-      generationConfig: { temperature: 0, maxOutputTokens: maxTokens },
-    }),
-  });
-  if (!res.ok) {
-    const detail = await res.text().catch(() => "");
-    throw new Error(`Gemini visão ${res.status}: ${detail.slice(0, 200)}`);
-  }
+  const res = await fetchWithRetry(
+    url,
+    {
+      method: "POST",
+      // Key no header (não na URL) — a doc atual do Gemini usa x-goog-api-key e
+      // assim a chave não vaza em logs de acesso/proxy.
+      headers: { "Content-Type": "application/json", "x-goog-api-key": key },
+      body: JSON.stringify({
+        contents: [
+          {
+            parts: [{ text: prompt }, { inline_data: { mime_type: mimeType, data } }],
+          },
+        ],
+        generationConfig: { temperature: 0, maxOutputTokens: maxTokens },
+      }),
+    },
+    "Gemini visão",
+  );
   const dataRes = (await res.json()) as GeminiResponse;
   const text = dataRes.candidates?.[0]?.content?.parts
     ?.map((p) => p.text ?? "")

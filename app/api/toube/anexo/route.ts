@@ -3,10 +3,12 @@ import { extractFromPdf } from "@/lib/planos-source";
 import { createClient } from "@/lib/supabase/server";
 import { NextResponse } from "next/server";
 
+export const maxDuration = 60;
+
 // Anexo do chat → texto que o Toube consegue "ver": imagem vira descrição
 // (Gemini free tier, visão), PDF vira texto extraído, .txt/.md entra direto.
 // O binário é processado e descartado — nada é armazenado.
-const MAX_BYTES = 8 * 1024 * 1024;
+const MAX_BYTES = 4 * 1024 * 1024;
 const MAX_CHARS = 6000;
 
 export async function POST(req: Request) {
@@ -26,7 +28,7 @@ export async function POST(req: Request) {
     return NextResponse.json({ error: "Upload inválido." }, { status: 400 });
   }
   if (file.size > MAX_BYTES) {
-    return NextResponse.json({ error: "Arquivo grande demais (máx 8MB)." }, { status: 422 });
+    return NextResponse.json({ error: "Arquivo grande demais (máx 4MB)." }, { status: 422 });
   }
 
   const mime = file.type || "";

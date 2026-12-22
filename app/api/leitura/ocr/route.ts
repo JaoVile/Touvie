@@ -3,6 +3,7 @@ import { createClient } from "@/lib/supabase/server";
 import { NextResponse } from "next/server";
 
 export const runtime = "nodejs";
+export const maxDuration = 60;
 
 const MAX_IMAGE_CHARS = 3_000_000; // ~2MB de dataURL base64
 

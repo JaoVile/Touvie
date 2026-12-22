@@ -1,7 +1,7 @@
-import { geminiChat } from "./groq";
+import { geminiChat } from "./gemini";
 
 // Cliente do assistente Vie. Usa exclusivamente o Gemini (`GEMINI_API_KEY`,
-// `gemini-flash-latest` ou `GEMINI_MODEL`) via `geminiChat()` em lib/groq.ts.
+// `gemini-flash-latest` ou `GEMINI_MODEL`) via `geminiChat()` em lib/gemini.ts.
 
 export const TOUBE_SYSTEM = `Você é o Vie, o assistente que vive dentro do Touvie — o app onde a pessoa organiza a vida num lugar só. Você é o parceiro dela ali dentro: ajuda a pensar, a se organizar e a dar o próximo passo.
 
@@ -56,7 +56,7 @@ Pra REGISTRAR refeição/comida na dieta (logar alimento) e pro DIÁRIO — que 
 /** Idioma da conversa — espelha `profiles.locale` (o mesmo do next-intl). */
 export type ToubeLocale = "pt-BR" | "en";
 
-// O prompt principal é escrito em PT porque é nele que o tool-calling do glm foi
+// O prompt principal é escrito em PT porque é nele que o tool-calling do modelo foi
 // afinado (as REGRAS ABSOLUTAS numeradas). Traduzir tudo quebraria essa afinação,
 // então o inglês entra como OVERRIDE colado no FIM: a última instrução é a que o
 // modelo obedece. Ele só mexe em idioma — nenhuma regra de ferramenta é reescrita.
@@ -265,7 +265,7 @@ const TOOLS = [
     function: {
       name: "criar_lembrete",
       description:
-        "Cria um LEMBRETE/ALERTA/NOTIFICAÇÃO que chega pelo Telegram todo dia no mesmo horário (módulo Notificações). Use quando a pessoa pedir pra ser lembrada/avisada/notificada num horário.",
+        "Cria um LEMBRETE/ALERTA/NOTIFICAÇÃO que chega pelo Telegram no horário pedido (módulo Notificações). Por padrão vale UMA vez; só repete todo dia se recorrente=true. Use quando a pessoa pedir pra ser lembrada/avisada/notificada num horário.",
       parameters: {
         type: "object",
         properties: {
@@ -509,21 +509,36 @@ type WireMessage =
   | { role: "assistant"; content: string; tool_calls: RawToolCall[] }
   | { role: "tool"; tool_call_id: string; content: string };
 
+function parseToolArgs(raw: string | undefined, toolName: string): Record<string, unknown> | null {
+  if (!raw?.trim()) return {};
+  try {
+    const parsed: unknown = JSON.parse(raw);
+    if (parsed && typeof parsed === "object" && !Array.isArray(parsed)) {
+      return parsed as Record<string, unknown>;
+    }
+    console.warn(`[toube] args não-objeto em tool_call ${toolName}`);
+    return null;
+  } catch (e) {
+    console.warn(`[toube] JSON inválido em tool_call ${toolName}:`, e);
+    return null;
+  }
+}
+
 async function vieChat(messages: WireMessage[], toolChoice: "auto" | "required" = "auto") {
   const data = await geminiChat({
-    tools: [...TOOLS, ...READ_TOOLS],
+    tools: toolChoice === "required" ? TOOLS : [...TOOLS, ...READ_TOOLS],
     tool_choice: toolChoice,
     messages,
     temperature: 0.8,
-    max_tokens: 1500,
+    max_tokens: 4096,
   });
-  return data.choices?.[0]?.message;
+  return data.choices?.[0];
 }
 
 /**
  * O modelo AFIRMOU ter feito alguma coisa?
  *
- * O glm-4.7-flash (gratuito) às vezes responde "Pronto! Vai chegar às 9:30"
+ * O modelo às vezes responde "Pronto! Vai chegar às 9:30"
  * SEM emitir a ferramenta — nenhuma proposta é criada, nenhum lembrete existe,
  * e a pessoa fica esperando. O prompt já proíbe isso na regra ABSOLUTA 6 e o
  * modelo ignora; então a checagem tem que ser no código, não na palavra dele.
@@ -537,7 +552,7 @@ async function vieChat(messages: WireMessage[], toolChoice: "auto" | "required" 
 export const CLAIMS_ACTION =
   /\b(criei|marquei|agendei|registrei|lancei|anotei|adicionei|apaguei|deletei|conclu[ií]|salvei|programei)\b|\bvou (marcar|criar|agendar|registrar|lan[çc]ar|anotar|adicionar|apagar|deletar|salvar|programar)\b|vai (chegar|receber|te avisar)|est[áa] (agendad|marcad|criad|salv)|deixei (marcad|agendad|anotad)/i;
 
-// Mesmo guarda em inglês. Sem ele a mentira do glm passava batido no idioma EN —
+// Mesmo guarda em inglês. Sem ele a afirmação falsa passava batido no idioma EN —
 // "I've created the reminder" não casava com NENHUM verbo da regex PT, então a
 // pessoa ficava esperando um lembrete que nunca existiu.
 export const CLAIMS_ACTION_EN =
@@ -567,20 +582,22 @@ export async function toubeReply(
   const stashedProposals: ToubeProposal[] = [];
 
   for (let round = 0; round < 2; round++) {
-    const msg = await vieChat(messages);
-    const calls = msg?.tool_calls ?? [];
+    const choice = await vieChat(messages);
+    const msg = choice?.message;
+    const truncated = choice?.finish_reason === "length";
+    if (truncated) {
+      console.warn(`[toube] resposta truncada (finish_reason=length) na rodada ${round}`);
+    }
+    const calls = truncated ? [] : (msg?.tool_calls ?? []);
     const readCalls = calls.filter((c) => READ_NAMES.has(c.function?.name ?? ""));
-    const actionProposals: ToubeProposal[] = calls
-      .filter((t) => ACTION_NAMES.includes(t.function?.name as ToubeAction))
-      .map((tc) => {
-        let args: Record<string, unknown> = {};
-        try {
-          args = JSON.parse(tc.function?.arguments || "{}");
-        } catch {
-          /* args inválidos — a validação no confirmar barra */
-        }
-        return { action: tc.function?.name as ToubeAction, args };
-      });
+    const actionProposals: ToubeProposal[] = [];
+    for (const tc of calls) {
+      const name = tc.function?.name;
+      if (!ACTION_NAMES.includes(name as ToubeAction)) continue;
+      const args = parseToolArgs(tc.function?.arguments, name ?? "unknown");
+      if (!args) continue;
+      actionProposals.push({ action: name as ToubeAction, args });
+    }
 
     if (round === 0 && readTool && readCalls.length) {
       // Guarda ações que vieram junto ("vê quanto gastei E lança 50") pra não perder.
@@ -590,24 +607,23 @@ export async function toubeReply(
       for (const [i, c] of readCalls.entries()) {
         // MESMO id no tool_call do assistant e no resultado — senão a API rejeita.
         const id = c.id ?? `call_${i}`;
-        let args: Record<string, unknown> = {};
-        try {
-          args = JSON.parse(c.function?.arguments || "{}");
-        } catch {
-          /* args inválidos — a consulta usa os padrões */
-        }
-        const content = await readTool(c.function?.name ?? "", args);
-        // Preserva o objeto original (mantém `type:"function"` que a Z.ai exige) e
+        const name = c.function?.name ?? "";
+        const args = parseToolArgs(c.function?.arguments, name);
+        if (!args) continue;
+        const content = await readTool(name, args);
+        // Preserva o objeto original (mantém `type:"function"` exigido pelo protocolo) e
         // garante o mesmo id do resultado.
         assistantCalls.push({ ...c, id, type: "function" });
         toolMsgs.push({ role: "tool", tool_call_id: id, content });
       }
-      messages = [
-        ...messages,
-        { role: "assistant", content: msg?.content ?? "", tool_calls: assistantCalls },
-        ...toolMsgs,
-      ];
-      continue;
+      if (assistantCalls.length) {
+        messages = [
+          ...messages,
+          { role: "assistant", content: msg?.content ?? "", tool_calls: assistantCalls },
+          ...toolMsgs,
+        ];
+        continue;
+      }
     }
 
     // Ações guardadas da rodada 0 + as desta rodada (dedup por action+args — o modelo
@@ -629,22 +645,26 @@ export async function toubeReply(
 
     const text = msg?.content?.trim();
 
-    // Texto que AFIRMA ter agido, sem nenhuma ferramenta emitida: é a mentira
-    // do glm. Não dá pra deixar passar — a pessoa fica esperando um lembrete
-    // que nunca foi criado. Uma segunda chance, agora obrigando a ferramenta.
+    // Texto que AFIRMA ter agido, sem nenhuma ferramenta emitida: não dá pra
+    // deixar passar — a pessoa fica esperando um lembrete que nunca foi criado.
+    // Uma segunda chance, agora obrigando a ferramenta de ação.
     if (text && claimsAction(text, locale)) {
-      const forced = await vieChat(messages, "required").catch(() => null);
-      const forcedProposals: ToubeProposal[] = (forced?.tool_calls ?? [])
-        .filter((t) => ACTION_NAMES.includes(t.function?.name as ToubeAction))
-        .map((tc) => {
-          let args: Record<string, unknown> = {};
-          try {
-            args = JSON.parse(tc.function?.arguments || "{}");
-          } catch {
-            /* args inválidos — a validação no confirmar barra */
-          }
-          return { action: tc.function?.name as ToubeAction, args };
-        });
+      const forcedChoice = await vieChat(messages, "required").catch(() => null);
+      const forcedTruncated = forcedChoice?.finish_reason === "length";
+      if (forcedTruncated) {
+        console.warn("[toube] resposta forçada truncada (finish_reason=length)");
+      }
+      const forced = forcedChoice?.message;
+      const forcedProposals: ToubeProposal[] = [];
+      if (!forcedTruncated) {
+        for (const tc of forced?.tool_calls ?? []) {
+          const name = tc.function?.name;
+          if (!ACTION_NAMES.includes(name as ToubeAction)) continue;
+          const args = parseToolArgs(tc.function?.arguments, name ?? "unknown");
+          if (!args) continue;
+          forcedProposals.push({ action: name as ToubeAction, args });
+        }
+      }
 
       if (forcedProposals.length) {
         return {
@@ -656,7 +676,7 @@ export async function toubeReply(
         };
       }
 
-      // Nem forçado ele emitiu (ou emitiu só consulta). Melhor admitir do que
+      // Nem forçado ele emitiu uma ação. Melhor admitir do que
       // repassar a afirmação falsa: quem lê "pronto!" não confere o app depois.
       return {
         kind: "text",

@@ -51,25 +51,29 @@ async function compactIfNeeded(
       oldest.map((m) => ({ role: m.role, content: m.content })),
       locale,
     );
-    if (newSummary) {
-      const { error: upErr } = await ctx.supabase
-        .from("toube_sessions")
-        .update({ summary: newSummary })
-        .eq("id", sessionId)
-        .eq("user_id", ctx.userId);
-      if (upErr) throw upErr; // resumo não salvou → não poda nada
-      await ctx.supabase
-        .from("toube_messages")
-        .delete()
-        .in(
-          "id",
-          oldest.map((m) => m.id),
-        )
-        .eq("user_id", ctx.userId);
-      sessionSummary = newSummary;
+    const trimmed = newSummary.trim();
+    if (!trimmed) {
+      // Resumo vazio ou truncado (finish_reason === "length"): aborta poda.
+      return sessionSummary;
     }
-  } catch {
-    // Groq fora: mantém as cruas, segue a rodada normal.
+    const { error: upErr } = await ctx.supabase
+      .from("toube_sessions")
+      .update({ summary: trimmed })
+      .eq("id", sessionId)
+      .eq("user_id", ctx.userId);
+    if (upErr) throw upErr; // resumo não salvou → não poda nada
+    await ctx.supabase
+      .from("toube_messages")
+      .delete()
+      .in(
+        "id",
+        oldest.map((m) => m.id),
+      )
+      .eq("user_id", ctx.userId);
+    sessionSummary = trimmed;
+  } catch (e) {
+    // Gemini fora ou resumo inválido: mantém as cruas, segue a rodada normal.
+    console.warn("[toube-turn] compactação falhou, mantendo mensagens originais:", e);
   }
   return sessionSummary;
 }
@@ -80,7 +84,7 @@ async function compactIfNeeded(
  * Limitado e truncado pra segurar tokens e dado enviado ao modelo.
  */
 // Rótulos do contexto. Ficam no idioma da conversa porque prompt bilíngue faz o
-// glm-flash vazar pro outro idioma no meio da resposta — os DADOS (títulos das
+// modelo vazar pro outro idioma no meio da resposta — os DADOS (títulos das
 // metas, categorias, exercícios) nunca são traduzidos: são a fala da pessoa.
 const CTX_LABELS = {
   "pt-BR": {
@@ -203,7 +207,7 @@ export async function buildMetasContext(
  */
 export async function runToubeTurn(
   ctx: ToubeCtx,
-  opts: { sessionId: string },
+  opts: { sessionId: string; excludeMessageId?: string },
 ): Promise<{ result: ToubeResult; assistantMessageId: string | null }> {
   // Idioma da conversa = o mesmo `profiles.locale` que manda no next-intl, então o
   // Toube fala a língua da interface — inclusive no Telegram, que não tem cookie.
@@ -217,13 +221,17 @@ export async function runToubeTurn(
   const sessionSummary = await compactIfNeeded(ctx, opts.sessionId, locale);
 
   // Histórico recente DESSA SESSÃO (o modelo só vê a conversa atual — anti-alucinação).
-  const { data: rows } = await ctx.supabase
+  let historyQuery = ctx.supabase
     .from("toube_messages")
     .select("role, content")
     .eq("user_id", ctx.userId)
     .eq("session_id", opts.sessionId)
     .order("created_at", { ascending: false })
     .limit(HISTORY_WINDOW);
+  if (opts.excludeMessageId) {
+    historyQuery = historyQuery.neq("id", opts.excludeMessageId);
+  }
+  const { data: rows } = await historyQuery;
   const history = ((rows ?? []) as ChatMessage[]).reverse();
 
   // O resumo rolante entra como contexto de sistema ANTES da janela viva, então

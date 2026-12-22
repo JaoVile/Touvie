@@ -18,6 +18,16 @@ import type { ToubeCtx } from "@/lib/toube-ctx";
 
 const todayBRT = () => new Date().toLocaleDateString("en-CA", { timeZone: "America/Sao_Paulo" });
 
+// Converte HH:MM (ou H:MM) para minutos desde meia-noite; null se inválido.
+const toMinutes = (hhmm: string): number | null => {
+  const m = /^(\d{1,2}):(\d{2})$/.exec(hhmm.trim());
+  if (!m) return null;
+  const h = Number(m[1]);
+  const min = Number(m[2]);
+  if (h < 0 || h > 23 || min < 0 || min > 59) return null;
+  return h * 60 + min;
+};
+
 // Próxima ocorrência de um HH:MM em BRT: hoje se ainda não passou, senão amanhã.
 const nextOccurrenceBRT = (hhmm: string) => {
   const now = new Date();
@@ -26,7 +36,9 @@ const nextOccurrenceBRT = (hhmm: string) => {
     hour: "2-digit",
     minute: "2-digit",
   });
-  if (hhmm > nowHM) return todayBRT();
+  const targetMin = toMinutes(hhmm);
+  const nowMin = toMinutes(nowHM);
+  if (targetMin !== null && nowMin !== null && targetMin > nowMin) return todayBRT();
   return new Date(now.getTime() + 24 * 60 * 60 * 1000).toLocaleDateString("en-CA", {
     timeZone: "America/Sao_Paulo",
   });

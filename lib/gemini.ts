@@ -7,6 +7,7 @@ const GEMINI_DEFAULT_MODEL = "gemini-flash-latest";
 
 export type GeminiChatResponse = {
   choices?: {
+    finish_reason?: string | null;
     message?: {
       content?: string;
       tool_calls?: {
@@ -23,12 +24,13 @@ type GeminiGenerateResponse = {
 };
 
 const MAX_ATTEMPTS = 3;
+const REQUEST_TIMEOUT_MS = 20_000;
 
-function geminiModel(): string {
+export function geminiModel(): string {
   return process.env.GEMINI_MODEL || GEMINI_DEFAULT_MODEL;
 }
 
-function geminiApiKey(): string {
+export function geminiApiKey(): string {
   const key = process.env.GEMINI_API_KEY;
   if (!key) throw new Error("GEMINI_API_KEY não configurada");
   return key;
@@ -50,8 +52,12 @@ function backoffMs(res: Response | null, attempt: number): number {
 }
 
 function resolveAudioMime(file: Blob, filename: string): string {
-  const raw = file.type.split(";")[0]?.trim();
-  if (raw) return raw;
+  const raw = file.type.split(";")[0]?.trim().toLowerCase();
+  if (raw && raw !== "application/octet-stream") {
+    if (raw === "audio/x-m4a" || raw === "video/mp4") return "audio/mp4";
+    if (raw === "audio/mpeg3") return "audio/mpeg";
+    return raw;
+  }
   const lower = filename.toLowerCase();
   if (lower.endsWith(".mp4") || lower.endsWith(".m4a")) return "audio/mp4";
   if (lower.endsWith(".ogg") || lower.endsWith(".opus")) return "audio/ogg";
@@ -60,13 +66,20 @@ function resolveAudioMime(file: Blob, filename: string): string {
   return "audio/webm";
 }
 
-async function fetchWithRetry(url: string, init: RequestInit, label: string): Promise<Response> {
+export async function fetchWithRetry(
+  url: string,
+  init: RequestInit,
+  label: string,
+): Promise<Response> {
   let lastErr = "";
   for (let attempt = 0; attempt < MAX_ATTEMPTS; attempt++) {
     let res: Response;
     try {
-      res = await fetch(url, init);
+      const timeoutSignal = AbortSignal.timeout(REQUEST_TIMEOUT_MS);
+      const signal = init.signal ? AbortSignal.any([init.signal, timeoutSignal]) : timeoutSignal;
+      res = await fetch(url, { ...init, signal });
     } catch (e) {
+      if (init.signal?.aborted) throw e;
       lastErr = `${label} network: ${e instanceof Error ? e.message : String(e)}`;
       if (attempt < MAX_ATTEMPTS - 1) await sleep(backoffMs(null, attempt));
       continue;
@@ -74,7 +87,7 @@ async function fetchWithRetry(url: string, init: RequestInit, label: string): Pr
     if (res.ok) return res;
     const detail = await res.text().catch(() => "");
     lastErr = `${label} ${res.status}: ${detail.slice(0, 200)}`;
-    const retriable = res.status === 429 || res.status >= 500 || detail.includes("tool_use_failed");
+    const retriable = res.status === 429 || res.status >= 500;
     if (!retriable) throw new Error(lastErr);
     if (attempt < MAX_ATTEMPTS - 1) await sleep(backoffMs(res, attempt));
   }
@@ -101,7 +114,7 @@ export async function geminiChat(body: Record<string, unknown>): Promise<GeminiC
 /**
  * Transcreve um áudio (webm/opus, mp4/aac, mp3…) em PT-BR via Gemini nativo.
  * Não enviamos `thinkingConfig` (thinkingBudget: 0 dá 400 nos modelos Gemini 3.x),
- * então usamos `maxOutputTokens: 2048` pra dar folga pro raciocínio + transcrição.
+ * então usamos `maxOutputTokens: 4096` pra dar folga pro raciocínio + transcrição.
  */
 export async function geminiTranscribe(file: Blob, filename = "audio.webm"): Promise<string> {
   const key = geminiApiKey();
@@ -124,7 +137,7 @@ export async function geminiTranscribe(file: Blob, filename = "audio.webm"): Pro
             ],
           },
         ],
-        generationConfig: { temperature: 0, maxOutputTokens: 2048 },
+        generationConfig: { temperature: 0, maxOutputTokens: 4096 },
       }),
     },
     "Gemini transcribe",

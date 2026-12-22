@@ -106,16 +106,19 @@ export async function logQuickSetCore(
   if (session.error || !session.sessionId) {
     return { error: session.error ?? "Não consegui abrir a sessão de hoje." };
   }
-  const { count } = await ctx.supabase
+  const { data: lastSet } = await ctx.supabase
     .from("exercise_logs")
-    .select("id", { count: "exact", head: true })
+    .select("set_number")
     .eq("session_id", session.sessionId)
     .eq("exercise_id", input.exercise_id)
-    .eq("user_id", ctx.userId);
+    .eq("user_id", ctx.userId)
+    .order("set_number", { ascending: false })
+    .limit(1)
+    .maybeSingle();
   const res = await saveLogCore(ctx, {
     session_id: session.sessionId,
     exercise_id: input.exercise_id,
-    set_number: (count ?? 0) + 1,
+    set_number: (lastSet?.set_number ?? 0) + 1,
     reps: input.reps,
     weight_kg: input.weight_kg,
     rpe: input.rpe ?? "",

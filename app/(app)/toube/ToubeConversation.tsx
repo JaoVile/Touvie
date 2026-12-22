@@ -232,12 +232,39 @@ export function ToubeConversation({
     return () => toubeVoice.stop();
   }, []);
 
+  const MAX_UPLOAD_BYTES = 4 * 1024 * 1024;
+
+  function audioExtFromMime(mime: string): string {
+    const base = mime.split(";")[0]?.trim().toLowerCase() ?? "";
+    if (base.includes("ogg")) return "ogg";
+    if (base.includes("x-m4a") || base.includes("m4a") || base.includes("aac")) return "m4a";
+    if (base.includes("mp4")) return "mp4";
+    if (base.includes("mpeg") || base.includes("mp3")) return "mp3";
+    if (base.includes("wav")) return "wav";
+    return "webm";
+  }
+
+  async function playVoice(text: string, opts?: { force?: boolean }) {
+    const res = await toubeVoice.speak(text, opts);
+    if (res.ok || res.reason === "disabled" || res.reason === "empty" || res.reason === "aborted") {
+      return;
+    }
+    if (res.reason === "unavailable" || res.status === 401) {
+      toubeVoice.setEnabled(false);
+      setVoiceOn(false);
+    }
+    setError(
+      res.reason === "unavailable" ? t("errVoiceUnavailable") : res.message || t("errVoice"),
+    );
+  }
+
   function toggleVoice() {
     const next = !voiceOn;
+    setError(undefined);
     toubeVoice.setEnabled(next);
     setVoiceOn(next);
     // Feedback imediato ao ligar (e destrava o autoplay dentro do gesto do clique).
-    if (next) void toubeVoice.speak(t("voiceOnSpoken"));
+    if (next) void playVoice(t("voiceOnSpoken"));
   }
 
   useEffect(() => {
@@ -276,6 +303,9 @@ export function ToubeConversation({
       !hasOverride && attachment
         ? `${typed || t("attachDefaultMsg")}\n\n[ANEXO ${attachment.kind} — ${attachment.name}]:\n${attachment.text}`
         : typed;
+    const prevInput = hasOverride ? undefined : input;
+    const prevAttachment = hasOverride ? undefined : attachment;
+    const prevMessages = messages;
     setError(undefined);
     if (!hasOverride) {
       setInput("");
@@ -316,8 +346,13 @@ export function ToubeConversation({
         });
         return copy;
       });
-      toubeVoice.speak(data.reply);
+      void playVoice(data.reply);
     } catch (e) {
+      setMessages(prevMessages);
+      if (!hasOverride) {
+        setInput((cur) => (cur.trim() ? cur : (prevInput ?? "")));
+        if (prevAttachment) setAttachment((cur) => cur ?? prevAttachment);
+      }
       setError(e instanceof Error ? e.message : t("errUnexpected"));
     } finally {
       setSending(false);
@@ -337,6 +372,7 @@ export function ToubeConversation({
     const target = messages[kept];
     const text = editText.trim();
     if (!target?.id || !text || busy) return;
+    const prevMessages = messages;
     setError(undefined);
     setEditingIdx(null);
     setSending(true);
@@ -361,8 +397,9 @@ export function ToubeConversation({
           proposals: parseProposals(data),
         },
       ]);
-      toubeVoice.speak(data.reply);
+      void playVoice(data.reply);
     } catch (e) {
+      setMessages(prevMessages);
       setError(e instanceof Error ? e.message : t("errUnexpected"));
     } finally {
       setSending(false);
@@ -373,6 +410,7 @@ export function ToubeConversation({
   async function regenerate() {
     const last = messages[messages.length - 1];
     if (!last || last.role !== "assistant" || busy || recording) return;
+    const prevMessages = messages;
     setError(undefined);
     setSending(true);
     toubeVoice.prime();
@@ -395,8 +433,9 @@ export function ToubeConversation({
           proposals: parseProposals(data),
         },
       ]);
-      toubeVoice.speak(data.reply);
+      void playVoice(data.reply);
     } catch (e) {
+      setMessages(prevMessages);
       setError(e instanceof Error ? e.message : t("errUnexpected"));
     } finally {
       setSending(false);
@@ -451,10 +490,14 @@ export function ToubeConversation({
         setRecording(false);
         const blob = new Blob(chunksRef.current, { type: rec.mimeType || "audio/webm" });
         if (!blob.size) return;
+        if (blob.size > MAX_UPLOAD_BYTES) {
+          setError(t("errTooBig"));
+          return;
+        }
         setTranscribing(true);
         try {
           const fd = new FormData();
-          const ext = (rec.mimeType || "").includes("mp4") ? "mp4" : "webm";
+          const ext = audioExtFromMime(rec.mimeType || blob.type || "");
           fd.set("audio", blob, `fala.${ext}`);
           const res = await fetch("/api/toube/transcribe", { method: "POST", body: fd });
           const data = await res.json();
@@ -488,7 +531,7 @@ export function ToubeConversation({
   async function attachFile(file: File) {
     if (busy) return;
     setError(undefined);
-    if (file.size > 8 * 1024 * 1024) {
+    if (file.size > MAX_UPLOAD_BYTES) {
       setError(t("errTooBig"));
       return;
     }
@@ -562,6 +605,7 @@ export function ToubeConversation({
           onKeyDown={onKeyDown}
           onPaste={onPaste}
           rows={1}
+          aria-label={t("ariaMessageInput")}
           placeholder={
             recording
               ? t("phRecording")
@@ -765,7 +809,7 @@ export function ToubeConversation({
                     {m.role === "assistant" ? (
                       <button
                         type="button"
-                        onClick={() => void toubeVoice.speak(m.content, { force: true })}
+                        onClick={() => void playVoice(m.content, { force: true })}
                         title={t("tListen")}
                         aria-label={t("tListen")}
                         className="focus-gold flex size-8 shrink-0 items-center justify-center rounded-full opacity-60 transition-opacity hover:opacity-100 focus-visible:opacity-100 [@media(hover:hover)_and_(pointer:fine)]:opacity-0 [@media(hover:hover)_and_(pointer:fine)]:group-hover:opacity-100"
@@ -935,7 +979,7 @@ export function ToubeConversation({
             isPanel ? "px-1 pb-1.5" : "px-3 pb-2 sm:px-5"
           }`}
         >
-          {["Organizar meu dia", "Quanto gastei este mês?", "Criar um hábito"].map((prompt) => (
+          {[t("chipOrganizeDay"), t("chipMonthSpending"), t("chipCreateHabit")].map((prompt) => (
             <button
               key={prompt}
               type="button"

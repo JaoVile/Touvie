@@ -19,7 +19,7 @@ export async function createSession(): Promise<{ id: string }> {
   const { supabase, userId } = await requireUser();
   const { data, error } = await supabase
     .from("toube_sessions")
-    .insert({ user_id: userId })
+    .insert({ user_id: userId, source: "web" })
     .select("id")
     .single();
   if (error || !data) throw new Error(error?.message ?? "Erro ao criar conversa");

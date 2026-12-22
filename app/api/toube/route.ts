@@ -3,6 +3,8 @@ import { runToubeTurn } from "@/lib/toube-turn";
 import { NextResponse } from "next/server";
 import { z } from "zod";
 
+export const maxDuration = 60;
+
 const bodySchema = z.object({
   message: z.string().trim().min(1).max(4000).optional(),
   session_id: z.string().uuid(),
@@ -103,8 +105,10 @@ export async function POST(req: Request) {
   }
 
   // Prepara a sessão conforme o modo: normal GRAVA a mensagem nova; editar TROCA o
-  // texto e poda o que veio depois; regenerar APAGA a última resposta do assistente.
+  // texto e poda o que veio depois; regenerar guarda o id da última resposta pra
+  // apagar SOMENTE depois que o Gemini gerar a nova resposta com sucesso.
   let userMessageId: string | null = null;
+  let previousAssistantId: string | null = null;
   if (regenerate) {
     const { data: last } = await supabase
       .from("toube_messages")
@@ -117,7 +121,7 @@ export async function POST(req: Request) {
     if (!last || last.role !== "assistant") {
       return NextResponse.json({ error: "Não há resposta pra regenerar." }, { status: 400 });
     }
-    await supabase.from("toube_messages").delete().eq("id", last.id).eq("user_id", user.id);
+    previousAssistantId = last.id;
   } else if (editMessageId) {
     const { data: target } = await supabase
       .from("toube_messages")
@@ -164,7 +168,10 @@ export async function POST(req: Request) {
 
   let turn: Awaited<ReturnType<typeof runToubeTurn>>;
   try {
-    turn = await runToubeTurn({ supabase, userId: user.id }, { sessionId });
+    turn = await runToubeTurn(
+      { supabase, userId: user.id },
+      { sessionId, excludeMessageId: previousAssistantId ?? undefined },
+    );
   } catch (e) {
     console.error("[api/toube] erro ao responder:", e);
     const raw = e instanceof Error ? e.message : "";
@@ -178,6 +185,15 @@ export async function POST(req: Request) {
       },
       { status: overloaded ? 503 : 502 },
     );
+  }
+
+  // Só remove a resposta anterior após a nova resposta válida estar persistida.
+  if (previousAssistantId && turn.assistantMessageId) {
+    await supabase
+      .from("toube_messages")
+      .delete()
+      .eq("id", previousAssistantId)
+      .eq("user_id", user.id);
   }
 
   // Os ids voltam pro cliente: sem eles não dá pra editar/regenerar o que

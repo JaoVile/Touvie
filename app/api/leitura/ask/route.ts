@@ -1,8 +1,9 @@
-import { geminiChat } from "@/lib/groq";
+import { geminiChat } from "@/lib/gemini";
 import { createClient } from "@/lib/supabase/server";
 import { NextResponse } from "next/server";
 
 export const runtime = "nodejs";
+export const maxDuration = 60;
 
 const MODES = {
   resumir: "Resuma esta página de livro em português, em 3 a 5 frases claras. Só o essencial.",
@@ -40,7 +41,7 @@ export async function POST(req: Request) {
   try {
     const res = await geminiChat({
       temperature: 0.3,
-      max_tokens: 700,
+      max_tokens: 2048,
       messages: [
         {
           role: "system",

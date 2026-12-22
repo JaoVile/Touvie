@@ -30,11 +30,25 @@ export const TOUBE_VOICES: readonly ToubeVoiceOption[] = [
 ];
 export type ToubeVoiceId = ToubeVoiceOption["id"];
 
+export type ToubeVoiceSpeakResult =
+  | { ok: true }
+  | {
+      ok: false;
+      reason: "disabled" | "empty" | "unsupported" | "aborted" | "unavailable" | "error";
+      status?: number;
+      message?: string;
+    };
+
+type SynthChunkResult =
+  | { ok: true; data: ArrayBuffer }
+  | { ok: false; status?: number; message?: string };
+
 // Correções de PRONÚNCIA só pra fala (o espeak lê nomes inventados ao pé da
 // letra). O texto na tela não muda — isto vale apenas dentro do sanitize da voz.
 const PRONUNCIATION: [RegExp, string][] = [
   [/\bTouvie\b/gi, "Tuvi"], // "Touvie" → soa "Tuvi"
   [/\bToube\b/gi, "Toubi"], // "Toube" → soa "toubi"
+  [/\bVie\b/gi, "Vi"], // "Vie" → soa "Vi"
 ];
 
 /**
@@ -167,16 +181,30 @@ class ToubeVoice {
     this.ensureCtx();
   }
 
-  private async synthChunk(text: string, voice: string): Promise<ArrayBuffer | null> {
+  private async synthChunk(text: string, voice: string): Promise<SynthChunkResult> {
     try {
       const res = await fetch("/api/toube/voz", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ text, voice }),
       });
-      return res.ok ? await res.arrayBuffer() : null;
-    } catch {
-      return null;
+      if (res.ok) return { ok: true, data: await res.arrayBuffer() };
+      let message = "";
+      const ctype = res.headers.get("content-type") ?? "";
+      if (ctype.includes("application/json")) {
+        const body = (await res.json().catch(() => null)) as { error?: unknown } | null;
+        if (typeof body?.error === "string") message = body.error;
+      }
+      return {
+        ok: false,
+        status: res.status,
+        message: message || `Falha na síntese de voz (HTTP ${res.status}).`,
+      };
+    } catch (e) {
+      return {
+        ok: false,
+        message: e instanceof Error ? e.message : "Erro de rede ao gerar a voz.",
+      };
     }
   }
 
@@ -186,29 +214,40 @@ class ToubeVoice {
    * Quebra em frases e sintetiza em PARALELO, tocando em ordem — a 1ª frase
    * entra assim que fica pronta, sem esperar a resposta inteira.
    */
-  async speak(text: string, opts?: { force?: boolean; voice?: string }): Promise<void> {
-    if (typeof window === "undefined" || (!this._enabled && !opts?.force)) return;
+  async speak(
+    text: string,
+    opts?: { force?: boolean; voice?: string },
+  ): Promise<ToubeVoiceSpeakResult> {
+    if (typeof window === "undefined" || (!this._enabled && !opts?.force)) {
+      return { ok: false, reason: "disabled" };
+    }
     const clean = sanitize(text);
-    if (!clean) return;
+    if (!clean) return { ok: false, reason: "empty" };
     this.stop();
     const mine = ++this.seq;
     const ctx = this.ensureCtx();
-    if (!ctx) return;
+    if (!ctx) return { ok: false, reason: "unsupported" };
     const voice = opts?.voice ?? this._voice;
 
     const jobs = splitForSpeech(clean).map((c) => this.synthChunk(c, voice));
     let playhead = 0;
+    let played = 0;
+    let lastFailure: { status?: number; message?: string } | null = null;
     for (const job of jobs) {
-      const data = await job;
-      if (mine !== this.seq) return; // interrompido por um novo speak/stop
-      if (!data) continue;
+      const result = await job;
+      if (mine !== this.seq) return { ok: false, reason: "aborted" }; // interrompido por um novo speak/stop
+      if (!result.ok) {
+        lastFailure = { status: result.status, message: result.message };
+        continue;
+      }
       let buffer: AudioBuffer;
       try {
-        buffer = await ctx.decodeAudioData(data);
+        buffer = await ctx.decodeAudioData(result.data);
       } catch {
+        lastFailure = lastFailure ?? { message: "Áudio de voz inválido." };
         continue; // pedaço corrompido — pula
       }
-      if (mine !== this.seq) return;
+      if (mine !== this.seq) return { ok: false, reason: "aborted" };
       const node = ctx.createBufferSource();
       node.buffer = buffer;
       node.connect(ctx.destination);
@@ -223,7 +262,28 @@ class ToubeVoice {
       node.start(playhead);
       playhead += buffer.duration;
       this.nodes.push(node);
+      played++;
     }
+
+    if (played === 0) {
+      this.stop();
+      if (lastFailure?.status === 503) {
+        return {
+          ok: false,
+          reason: "unavailable",
+          status: lastFailure.status,
+          message: lastFailure.message,
+        };
+      }
+      return {
+        ok: false,
+        reason: "error",
+        status: lastFailure?.status,
+        message: lastFailure?.message ?? "Não consegui reproduzir a voz agora.",
+      };
+    }
+
+    return { ok: true };
   }
 
   /** Corta a fala imediatamente e invalida qualquer síntese em andamento. */
