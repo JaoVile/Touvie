@@ -28,11 +28,16 @@ export interface CapacitorBridge {
           title: string;
           body: string;
           channelId?: string;
-          schedule: {
-            repeats: boolean;
-            allowWhileIdle?: boolean;
-            on: { hour: number; minute: number };
-          };
+          schedule:
+            | {
+                repeats: boolean;
+                allowWhileIdle?: boolean;
+                on: { hour: number; minute: number };
+              }
+            | {
+                at: Date;
+                allowWhileIdle?: boolean;
+              };
         }>;
       }) => Promise<void>;
     };

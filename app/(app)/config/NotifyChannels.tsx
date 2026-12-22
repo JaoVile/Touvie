@@ -1,5 +1,9 @@
 "use client";
 
+import {
+  canUseNativeLocalNotifications,
+  sendLocalTestNotification,
+} from "@/lib/local-notifications";
 import { isIOSSafari, isStandalone } from "@/lib/pwa-install";
 import { cn } from "@/lib/utils";
 import { AlertTriangle, Bell, Loader2, Smartphone, Trash2 } from "lucide-react";
@@ -112,6 +116,7 @@ export function NotifyChannels({ devices, initialPush }: Props) {
   const tInstall = useTranslations("config.installApp");
 
   const [estado, setEstado] = useState<Estado>("sem-suporte");
+  const [isNativeApp, setIsNativeApp] = useState(false);
   const [checking, setChecking] = useState(true);
   const [myDeviceId, setMyDeviceId] = useState<string | null>(null);
   const [deviceList, setDeviceList] = useState(devices);
@@ -136,6 +141,14 @@ export function NotifyChannels({ devices, initialPush }: Props) {
   // biome-ignore lint/correctness/useExhaustiveDependencies: só roda uma vez no mount — `devices` é a lista inicial vinda do server, reexecutar a cada mudança local reabriria a reconciliação à toa.
   useEffect(() => {
     let cancelled = false;
+
+    if (canUseNativeLocalNotifications()) {
+      setIsNativeApp(true);
+      setChecking(false);
+      return () => {
+        cancelled = true;
+      };
+    }
 
     (async () => {
       if (typeof window === "undefined" || !("serviceWorker" in navigator)) {
@@ -367,6 +380,15 @@ export function NotifyChannels({ devices, initialPush }: Props) {
       // Mesmo motivo do `remove()`: sem o catch, uma action que lança prende o
       // `pending` e mata "Enviar teste" e "Remover" juntos, em silêncio.
       try {
+        if (isNativeApp) {
+          const localRes = await sendLocalTestNotification();
+          if (localRes.ok) {
+            setTestInfo(localRes.message);
+          } else {
+            setError(localRes.message);
+          }
+          return;
+        }
         const res = await sendTestNotification();
         if (res.error) {
           setError(res.error);
@@ -462,6 +484,12 @@ export function NotifyChannels({ devices, initialPush }: Props) {
               {tInstall("title")}
             </a>
           </div>
+        ) : isNativeApp ? (
+          <p className="flex items-center gap-2 text-xs" style={{ color: "var(--color-success)" }}>
+            <Bell className="h-4 w-4 shrink-0" aria-hidden />
+            Notificações nativas disponíveis neste app Android. Use &ldquo;Enviar teste&rdquo;
+            abaixo para confirmar.
+          </p>
         ) : (
           <p style={{ color: "var(--color-fg-muted)" }}>{t("unsupported")}</p>
         )}

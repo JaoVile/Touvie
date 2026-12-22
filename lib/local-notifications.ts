@@ -179,3 +179,63 @@ export async function syncRoutineLocalNotifications(
     };
   }
 }
+
+const TEST_NOTIFICATION_ID = 9999;
+
+export async function sendLocalTestNotification(): Promise<{
+  ok: boolean;
+  message: string;
+}> {
+  const perm = await requestRoutineNotificationPermission();
+  if (!perm.supported || !perm.granted) {
+    return {
+      ok: false,
+      message: perm.reason ?? "Permissão de notificações necessária.",
+    };
+  }
+
+  const plugin = getCapacitorBridge()?.Plugins?.LocalNotifications;
+  if (!plugin?.schedule) {
+    return {
+      ok: false,
+      message: "Plugin de notificações locais indisponível nesta versão do app.",
+    };
+  }
+
+  try {
+    if (plugin.createChannel) {
+      await plugin.createChannel({
+        id: CHANNEL_ID,
+        name: "Rotina Touvie",
+        description: "Lembretes diários e testes do Touvie",
+        importance: 4,
+        visibility: 1,
+      });
+    }
+
+    await plugin.schedule({
+      notifications: [
+        {
+          id: TEST_NOTIFICATION_ID,
+          title: "Touvie",
+          body: "Notificações nativas funcionando neste celular.",
+          channelId: CHANNEL_ID,
+          schedule: {
+            at: new Date(Date.now() + 2000),
+            allowWhileIdle: true,
+          },
+        },
+      ],
+    });
+
+    return {
+      ok: true,
+      message: "Teste agendado! A notificação chega em ~2 segundos.",
+    };
+  } catch {
+    return {
+      ok: false,
+      message: "Não foi possível disparar a notificação de teste neste aparelho.",
+    };
+  }
+}
