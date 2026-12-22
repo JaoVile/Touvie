@@ -79,21 +79,19 @@ convenções que o Biome **não** garante:
   → A inscrição é **por navegador**, não por conta: `endpoint` é `unique` global, e por isso o
   `savePushSubscription` limpa o endpoint pelo admin client (sem filtro de usuário) antes de
   inserir. Não "conserte" isso pra `upsert` — não há policy de UPDATE, de propósito.
-- **Toube (assistente IA)** vive em `lib/toube.ts` (prompt+tools+loop de consulta,
-  Z.ai glm-4.7-flash), `lib/toube-reads.ts` (consultas RLS), `lib/toube-planos.ts`
-  + `lib/planos-draft.ts` + `lib/planos-source.ts` (modo Plano, Groq gpt-oss-120b),
-  `lib/groq.ts` (chat/Whisper/visão), UI em `app/(app)/toube/` + o painel flutuante
-  `components/FloatingToube.tsx`. Segredos `ZAI_API_KEY` e `GROQ_API_KEY` precisam
-  estar **na Vercel** (env local não basta — a IA quebra em prod sem eles).
-  Armadilhas do glm: histórico de teste polui as respostas (limpar `toube_messages`
-  ao testar, só com OK do usuário); regras "ABSOLUTAS" numeradas no prompt são o
-  que segura o tool-calling. Smoke de módulos com alias `@/` roda com
+- **Vie (assistente IA, rotas/tabelas `toube*`)** vive em `lib/toube.ts` (prompt+tools+loop de consulta),
+  `lib/toube-reads.ts` (consultas RLS), `lib/gemini.ts` (chat, streaming SSE, transcrição de áudio e TTS
+  `gemini-3.8-flash-tts`), `lib/gemini-vision.ts` (visão/OCR) e `lib/planos-source.ts` (`extractFromPdf`
+  para anexos PDF). UI em `app/(app)/toube/` + o painel flutuante `components/FloatingToube.tsx`.
+  Tudo roda 100% via Gemini: o segredo `GEMINI_API_KEY` precisa estar **na Vercel** (env local não basta —
+  a IA quebra em prod sem ele). Modelos opcionais via env: `GEMINI_MODEL`, `GEMINI_TTS_MODEL` e
+  `GEMINI_TTS_VOICE`. Smoke de módulos com alias `@/` roda com
   `node --import ./scripts/dev-alias.mjs <script>.ts`.
-  **O Toube fala o idioma do perfil:** `runToubeTurn` lê `profiles.locale` e, se for `en`,
+  **O Vie fala o idioma do perfil:** `runToubeTurn` lê `profiles.locale` e, se for `en`,
   cola `TOUBE_SYSTEM_EN_OVERRIDE` no FIM do system prompt (o prompt PT fica: é nele que o
-  tool-calling foi afinado). Vale pro chat, pro modo Plano, pro resumo rolante e pro guarda
-  anti-mentira (`CLAIMS_ACTION_EN`) — se criar texto novo do Toube, localize os DOIS lados.
-  **O Diário é INTOCÁVEL pelo Toube** — nenhuma tool/consulta lê `journal_entries`.
+  tool-calling foi afinado). Vale pro chat, pro resumo rolante e pro guarda
+  anti-mentira (`CLAIMS_ACTION_EN`) — se criar texto novo do Vie, localize os DOIS lados.
+  **O Diário é INTOCÁVEL pelo Vie** — nenhuma tool/consulta lê `journal_entries`.
 - **Toube no Telegram:** o Toube também conversa pelo bot. A escrita NÃO pode
   depender de cookie de sessão, então cada módulo tem um `app/(app)/<modulo>/core.ts`
   que recebe `{ supabase, userId }` (`lib/toube-ctx.ts`) e **sempre** filtra
