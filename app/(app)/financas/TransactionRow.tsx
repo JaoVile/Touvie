@@ -1,11 +1,11 @@
 "use client";
 
 import { confirmDialog } from "@/components/ConfirmDialog";
-import { formatBRL } from "@/lib/utils";
-import { Pencil, TrendingDown, TrendingUp } from "lucide-react";
+import { Eye, EyeOff, Pencil, TrendingDown, TrendingUp } from "lucide-react";
 import { useState, useTransition } from "react";
+import { MaskedBRL } from "./PrivacyProvider";
 import { TransactionForm } from "./TransactionForm";
-import { deleteTransaction } from "./actions";
+import { deleteTransaction, toggleTransactionExcluded } from "./actions";
 
 export interface LedgerItem {
   id: string;
@@ -14,6 +14,7 @@ export interface LedgerItem {
   description: string | null;
   occurred_on: string;
   category_id: string | null;
+  exclude_from_totals?: boolean;
   category: { name: string; emoji: string | null; color: string | null } | null;
 }
 
@@ -45,6 +46,12 @@ export function TransactionRow({
       return;
     start(async () => {
       await deleteTransaction(item.id);
+    });
+  }
+
+  function toggleExcluded() {
+    start(async () => {
+      await toggleTransactionExcluded(item.id, !item.exclude_from_totals);
     });
   }
 
@@ -88,8 +95,11 @@ export function TransactionRow({
     <TrendingDown size={15} style={{ color: "var(--color-danger)" }} />
   );
 
+  const excluded = Boolean(item.exclude_from_totals);
   const title = item.description || item.category?.name || "(sem descrição)";
-  const subtitle = item.category?.name ?? "Sem categoria";
+  const subtitle = excluded
+    ? `${item.category?.name ?? "Sem categoria"} · fora dos totais`
+    : (item.category?.name ?? "Sem categoria");
 
   return (
     <li
@@ -98,6 +108,7 @@ export function TransactionRow({
         background: "var(--color-card)",
         outline: selected ? "2px solid var(--color-accent)" : undefined,
         cursor: selectable ? "pointer" : undefined,
+        opacity: excluded ? 0.65 : 1,
       }}
       onClick={selectable ? onToggle : undefined}
     >
@@ -127,11 +138,22 @@ export function TransactionRow({
         </div>
       </div>
       <div className="flex items-center gap-1">
-        <span className="font-mono text-sm" style={{ color }}>
-          {sign} {formatBRL(item.amount_cents)}
+        <span className={`font-mono text-sm ${excluded ? "line-through" : ""}`} style={{ color }}>
+          <MaskedBRL cents={item.amount_cents} prefix={`${sign} `} />
         </span>
         {selectable ? null : (
           <>
+            <button
+              type="button"
+              onClick={toggleExcluded}
+              disabled={pending}
+              title={excluded ? "Voltar ao somatório" : "Ocultar do somatório"}
+              aria-label={excluded ? "Voltar ao somatório" : "Ocultar do somatório"}
+              className="rounded p-1 hover:opacity-80 disabled:opacity-40"
+              style={{ color: excluded ? "var(--color-accent)" : "var(--color-fg-subtle)" }}
+            >
+              {excluded ? <EyeOff size={13} /> : <Eye size={13} />}
+            </button>
             <button
               type="button"
               onClick={() => setEditing(true)}

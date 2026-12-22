@@ -1,4 +1,6 @@
-import { formatBRL } from "@/lib/utils";
+"use client";
+
+import { MaskedBRL } from "./PrivacyProvider";
 
 interface Props {
   saldoTotal: number; // soma de tudo
@@ -11,19 +13,19 @@ export function ResumoStrip({ saldoTotal, aPagar, sobraMes }: Props) {
     <div className="mb-4 grid grid-cols-3 gap-2">
       <Card
         label="Saldo total"
-        value={formatBRL(saldoTotal)}
+        cents={saldoTotal}
         color={saldoTotal >= 0 ? "var(--color-fg)" : "var(--color-danger)"}
         hint="tudo o que você tem"
       />
       <Card
         label="A pagar"
-        value={formatBRL(aPagar)}
+        cents={aPagar}
         color={aPagar > 0 ? "var(--color-accent)" : "var(--color-fg-muted)"}
         hint="contas pendentes"
       />
       <Card
         label="Sobra do mês"
-        value={formatBRL(sobraMes)}
+        cents={sobraMes}
         color={sobraMes >= 0 ? "var(--color-success)" : "var(--color-danger)"}
         hint="receitas − despesas"
       />
@@ -33,12 +35,12 @@ export function ResumoStrip({ saldoTotal, aPagar, sobraMes }: Props) {
 
 function Card({
   label,
-  value,
+  cents,
   color,
   hint,
 }: {
   label: string;
-  value: string;
+  cents: number;
   color: string;
   hint: string;
 }) {
@@ -54,7 +56,7 @@ function Card({
         {label}
       </div>
       <div className="mt-0.5 font-mono text-base font-semibold sm:text-lg" style={{ color }}>
-        {value}
+        <MaskedBRL cents={cents} />
       </div>
       <div className="mt-0.5 text-[10px]" style={{ color: "var(--color-fg-subtle)" }}>
         {hint}

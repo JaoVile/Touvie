@@ -112,6 +112,23 @@ export async function deleteTransaction(id: string) {
   revalidatePath("/");
 }
 
+export async function toggleTransactionExcluded(
+  id: string,
+  excluded: boolean,
+): Promise<{ ok?: boolean; error?: string }> {
+  if (!z.string().uuid().safeParse(id).success) return { error: "ID inválido" };
+  const { supabase, userId } = await requireUser();
+  const { error } = await supabase
+    .from("transactions")
+    .update({ exclude_from_totals: excluded })
+    .eq("id", id)
+    .eq("user_id", userId);
+  if (error) return { error: error.message };
+  revalidatePath("/financas");
+  revalidatePath("/");
+  return { ok: true };
+}
+
 /**
  * Apaga VÁRIOS lançamentos de uma vez (seleção em lote na aba Lançamentos —
  * limpar lixo de import). Valida os ids, limita o lote e escopa por user_id

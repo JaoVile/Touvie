@@ -213,6 +213,7 @@ export type Database = {
         installment_total: number | null;
         installment_number: number | null;
         installment_group_id: string | null;
+        exclude_from_totals?: boolean;
         bill_id: string | null;
         created_at: Timestamptz;
       }>;

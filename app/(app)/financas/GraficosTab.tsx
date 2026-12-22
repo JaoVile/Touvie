@@ -34,6 +34,7 @@ export async function GraficosTab({ userId, categories }: Props) {
       .select("amount_cents, kind, category_id")
       .eq("user_id", userId)
       .eq("is_recurring", false)
+      .eq("exclude_from_totals", false)
       .gte("occurred_on", monthStart.toISOString().slice(0, 10))
       .lte("occurred_on", monthEnd.toISOString().slice(0, 10)),
     supabase
@@ -41,6 +42,7 @@ export async function GraficosTab({ userId, categories }: Props) {
       .select("amount_cents, kind, occurred_on")
       .eq("user_id", userId)
       .eq("is_recurring", false)
+      .eq("exclude_from_totals", false)
       .gte("occurred_on", sixStart.toISOString().slice(0, 10)),
   ]);
 

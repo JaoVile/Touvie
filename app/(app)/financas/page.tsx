@@ -10,6 +10,7 @@ import { CaixinhasTab } from "./CaixinhasTab";
 import { ContasTab } from "./ContasTab";
 import { GraficosTab } from "./GraficosTab";
 import { LancamentosTab } from "./LancamentosTab";
+import { PrivacyEyeButton, PrivacyProvider } from "./PrivacyProvider";
 import { ResumoStrip } from "./ResumoStrip";
 import { SetupTab } from "./SetupTab";
 import { type FinanceTab, Tabs } from "./Tabs";
@@ -80,6 +81,7 @@ export default async function FinancasPage({ searchParams }: { searchParams: SP 
       .select("amount_cents, kind")
       .eq("user_id", userId)
       .eq("is_recurring", false)
+      .eq("exclude_from_totals", false)
       .gte("occurred_on", curMonthStart)
       .lte("occurred_on", curMonthEnd),
   ]);
@@ -158,6 +160,7 @@ export default async function FinancasPage({ searchParams }: { searchParams: SP 
         .select("category_id, amount_cents")
         .eq("user_id", userId)
         .eq("kind", "expense")
+        .eq("exclude_from_totals", false)
         .gte("occurred_on", monthStart)
         .lte("occurred_on", monthEnd),
     ]);
@@ -185,7 +188,7 @@ export default async function FinancasPage({ searchParams }: { searchParams: SP 
   const noCategories = categories.length === 0;
 
   return (
-    <>
+    <PrivacyProvider>
       <PageGlyphs variant="finance" />
       <Reveal>
         <GradientHeader
@@ -193,6 +196,7 @@ export default async function FinancasPage({ searchParams }: { searchParams: SP 
           eyebrow="Dinheiro · Mês"
           title="Finanças"
           subtitle={subtitleByTab[tab]}
+          action={<PrivacyEyeButton />}
         />
       </Reveal>
       {!noCategories ? (
@@ -223,6 +227,6 @@ export default async function FinancasPage({ searchParams }: { searchParams: SP 
       ) : (
         <SetupTab saldoTotal={saldoTotal} categories={categories} />
       )}
-    </>
+    </PrivacyProvider>
   );
 }

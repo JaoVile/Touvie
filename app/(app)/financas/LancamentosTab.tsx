@@ -1,7 +1,7 @@
 import { GlassCard } from "@/components/glass/GlassCard";
 import { createClient } from "@/lib/supabase/server";
-import { formatBRL } from "@/lib/utils";
 import { LancamentosFilters } from "./LancamentosFilters";
+import { MaskedBRL } from "./PrivacyProvider";
 import { SelectableLedger } from "./SelectableLedger";
 import { TransactionForm } from "./TransactionForm";
 import type { LedgerItem } from "./TransactionRow";
@@ -35,7 +35,7 @@ export async function LancamentosTab({ userId, categories, month, filters }: Pro
 
   let txQuery = supabase
     .from("transactions")
-    .select("id, amount_cents, kind, occurred_on, description, category_id")
+    .select("id, amount_cents, kind, occurred_on, description, category_id, exclude_from_totals")
     .eq("user_id", userId)
     .eq("is_recurring", false)
     .gte("occurred_on", monthStart)
@@ -53,6 +53,7 @@ export async function LancamentosTab({ userId, categories, month, filters }: Pro
 
   const totals = (txRows ?? []).reduce(
     (acc, t) => {
+      if (t.exclude_from_totals) return acc;
       if (t.kind === "income") acc.income += t.amount_cents;
       else acc.expense += t.amount_cents;
       return acc;
@@ -72,6 +73,7 @@ export async function LancamentosTab({ userId, categories, month, filters }: Pro
       description: t.description,
       occurred_on: t.occurred_on,
       category_id: t.category_id,
+      exclude_from_totals: Boolean(t.exclude_from_totals),
       category: cat ? { name: cat.name, emoji: cat.emoji, color: cat.color } : null,
     });
     byDate.set(t.occurred_on, arr);
@@ -87,11 +89,11 @@ export async function LancamentosTab({ userId, categories, month, filters }: Pro
         <LancamentosFilters categories={categories} month={month} filters={filters} />
 
         <div className="grid gap-2 sm:grid-cols-3">
-          <Stat label="Entrou" value={formatBRL(totals.income)} color="var(--color-success)" />
-          <Stat label="Saiu" value={formatBRL(totals.expense)} color="var(--color-danger)" />
+          <Stat label="Entrou" cents={totals.income} color="var(--color-success)" />
+          <Stat label="Saiu" cents={totals.expense} color="var(--color-danger)" />
           <Stat
             label="Saldo do mês"
-            value={formatBRL(net)}
+            cents={net}
             color={net >= 0 ? "var(--color-success)" : "var(--color-danger)"}
           />
         </div>
@@ -117,7 +119,7 @@ export async function LancamentosTab({ userId, categories, month, filters }: Pro
   );
 }
 
-function Stat({ label, value, color }: { label: string; value: string; color: string }) {
+function Stat({ label, cents, color }: { label: string; cents: number; color: string }) {
   return (
     <div
       className="rounded-xl p-3"
@@ -130,7 +132,7 @@ function Stat({ label, value, color }: { label: string; value: string; color: st
         {label}
       </div>
       <div className="mt-0.5 font-mono text-lg" style={{ color }}>
-        {value}
+        <MaskedBRL cents={cents} />
       </div>
     </div>
   );

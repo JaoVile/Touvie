@@ -70,6 +70,7 @@ async function financas(
     .from("transactions")
     .select("kind, amount_cents, occurred_on, description, finance_categories(name)")
     .eq("user_id", userId)
+    .eq("exclude_from_totals", false)
     .gte("occurred_on", first)
     .lt("occurred_on", next)
     .order("occurred_on", { ascending: false })

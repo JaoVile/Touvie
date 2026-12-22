@@ -250,6 +250,7 @@ export const MONTHLY_VARS: CronVarMap = {
       .select("amount_cents, kind")
       .eq("user_id", userId)
       .eq("is_recurring", false)
+      .eq("exclude_from_totals", false)
       .gte("occurred_on", monthStart)
       .lte("occurred_on", today);
     const txs = data ?? [];
@@ -276,6 +277,7 @@ export const MONTHLY_VARS: CronVarMap = {
       .select("id", { count: "exact", head: true })
       .eq("user_id", userId)
       .eq("is_recurring", false)
+      .eq("exclude_from_totals", false)
       .gte("occurred_on", monthStart)
       .lte("occurred_on", today);
     const n = count ?? 0;
@@ -294,6 +296,7 @@ export const MONTHLY_VARS: CronVarMap = {
         .eq("user_id", userId)
         .eq("kind", "expense")
         .eq("is_recurring", false)
+        .eq("exclude_from_totals", false)
         .gte("occurred_on", monthStart)
         .lte("occurred_on", today),
       admin.from("finance_categories").select("id, name, emoji").eq("user_id", userId),
