@@ -178,6 +178,78 @@ export async function applyCategoryToSimilar(
   return { ok: true, updated: (updatedRows ?? []).length };
 }
 
+const importRowSchema = z.object({
+  occurred_on: z.string().regex(/^\d{4}-\d{2}-\d{2}$/),
+  amount_cents: z.number().int().positive(),
+  kind: z.enum(["income", "expense"]),
+  description: z.string().min(1).max(200),
+});
+
+export async function importStatementRows(
+  rawRows: unknown[],
+): Promise<{ ok?: boolean; imported?: number; skipped?: number; error?: string }> {
+  const parsed = z.array(importRowSchema).min(1).max(500).safeParse(rawRows);
+  if (!parsed.success) return { error: "Lista de lançamentos inválida." };
+
+  const { supabase, userId } = await requireUser();
+  const rows = parsed.data;
+  const dates = rows.map((r) => r.occurred_on).sort();
+  const minDate = dates[0];
+  const maxDate = dates[dates.length - 1];
+
+  const [existingRes, rulesRes, accountId] = await Promise.all([
+    supabase
+      .from("transactions")
+      .select("occurred_on, amount_cents, description")
+      .eq("user_id", userId)
+      .gte("occurred_on", minDate)
+      .lte("occurred_on", maxDate),
+    supabase.from("finance_category_rules").select("pattern, category_id").eq("user_id", userId),
+    defaultAccountId({ supabase, userId }),
+  ]);
+
+  const seen = new Set(
+    (existingRes.data ?? []).map(
+      (t) => `${t.occurred_on}|${t.amount_cents}|${(t.description ?? "").trim().toLowerCase()}`,
+    ),
+  );
+  const rules = rulesRes.data ?? [];
+
+  const toInsert = [];
+  let skipped = 0;
+  for (const r of rows) {
+    const key = `${r.occurred_on}|${r.amount_cents}|${r.description.trim().toLowerCase()}`;
+    if (seen.has(key)) {
+      skipped += 1;
+      continue;
+    }
+    seen.add(key);
+    const descLower = r.description.toLowerCase();
+    const rule = rules.find((rl) => rl.category_id && rl.pattern && descLower.includes(rl.pattern));
+    toInsert.push({
+      user_id: userId,
+      account_id: accountId,
+      category_id: rule?.category_id ?? null,
+      amount_cents: r.amount_cents,
+      kind: r.kind,
+      occurred_on: r.occurred_on,
+      description: r.description.trim(),
+      is_recurring: false,
+      recurrence_rule: null,
+      reminder_enabled: false,
+    });
+  }
+
+  if (toInsert.length > 0) {
+    const { error } = await supabase.from("transactions").insert(toInsert);
+    if (error) return { error: error.message };
+  }
+
+  revalidatePath("/financas");
+  revalidatePath("/");
+  return { ok: true, imported: toInsert.length, skipped };
+}
+
 /**
  * Apaga VÁRIOS lançamentos de uma vez (seleção em lote na aba Lançamentos —
  * limpar lixo de import). Valida os ids, limita o lote e escopa por user_id

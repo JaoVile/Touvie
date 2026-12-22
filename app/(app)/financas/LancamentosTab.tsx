@@ -1,6 +1,7 @@
 import { GlassCard } from "@/components/glass/GlassCard";
 import { detectDuplicateExpenses, detectRecurringSubscriptions } from "@/lib/finance-insights";
 import { createClient } from "@/lib/supabase/server";
+import { ImportStatementCard } from "./ImportStatementCard";
 import { LancamentosFilters } from "./LancamentosFilters";
 import { MaskedBRL } from "./PrivacyProvider";
 import { SelectableLedger } from "./SelectableLedger";
@@ -290,6 +291,7 @@ export async function LancamentosTab({ userId, categories, month, filters }: Pro
       <GlassCard className="lg:sticky lg:top-20 lg:self-start">
         <h2 className="mb-3 text-sm font-semibold">Novo lançamento</h2>
         <TransactionForm categories={categories} />
+        <ImportStatementCard />
       </GlassCard>
     </div>
   );
