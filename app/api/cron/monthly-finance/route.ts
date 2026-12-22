@@ -1,13 +1,14 @@
-import { todayBRT, todayBRTISO, tomorrowBRTISO } from "@/lib/datetime";
+import { todayBRTISO, tomorrowBRTISO } from "@/lib/datetime";
 import { logEvent } from "@/lib/logger";
-import { CRON_FALLBACK } from "@/lib/notification-defaults";
+import {
+  buildMonthlyComparisonText,
+  openVieSummaryThread,
+} from "@/lib/notifications/finance-summaries";
 import {
   checkNotificationDelivery,
   getNowBRTMinutes,
   parseNotifyPreferences,
 } from "@/lib/notifications/preferences";
-import { renderTemplate } from "@/lib/notifications/render";
-import { MONTHLY_VARS, buildContext } from "@/lib/notifications/variables";
 import { notifyUser } from "@/lib/notify";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { NextResponse } from "next/server";
@@ -40,28 +41,13 @@ export async function GET(req: Request) {
   const admin = createAdminClient();
   const today = todayBRTISO();
   const tomorrow = tomorrowBRTISO();
-  const weekday = todayBRT().getUTCDay();
 
   if (!force && !isLastDayOfMonth(today, tomorrow)) {
     return NextResponse.json({ ok: true, sent: 0, reason: "not_last_day", today });
   }
 
-  const { data: tpl } = await admin
-    .from("notification_templates")
-    .select("content, is_active")
-    .eq("key", "cron:monthly-finance")
-    .maybeSingle();
-
-  const template =
-    tpl?.is_active === false ? null : (tpl?.content ?? CRON_FALLBACK["cron:monthly-finance"]);
-  if (!template) {
-    return NextResponse.json({ ok: true, sent: 0, reason: "template_inactive" });
-  }
-
   const { data: profiles, error: profilesErr } = await admin
     .from("profiles")
-    // SEM `.not("telegram_chat_id", ...)`: quem usa só push também precisa
-    // aparecer aqui, senão a notificação própria nunca sai.
     .select(
       "id, notify_push, notify_telegram, notify_window_enabled, notify_window_start, notify_window_end, notify_categories",
     )
@@ -88,6 +74,7 @@ export async function GET(req: Request) {
   let sent = 0;
   let skippedWindow = 0;
   let skippedCategory = 0;
+  let threadsCreated = 0;
   let firstText: string | undefined;
   for (const p of profiles) {
     const check = checkNotificationDelivery(parseNotifyPreferences(p), "monthly_finance", nowMin);
@@ -96,14 +83,14 @@ export async function GET(req: Request) {
       else skippedCategory += 1;
       continue;
     }
-    const ctx = buildContext(admin, p.id, today, tomorrow, weekday);
-    const text = await renderTemplate(template, ctx, MONTHLY_VARS);
-    if (!text) continue;
-    if (!firstText) firstText = text;
+    const summary = await buildMonthlyComparisonText(admin, p.id, today);
+    if (!summary) continue;
+    if (!firstText) firstText = summary.text;
+    const sessionId = await openVieSummaryThread(admin, p.id, summary.title, summary.text);
+    if (sessionId) threadsCreated += 1;
     try {
-      const r = await notifyUser(admin, p.id, { text, url: "/financas" });
-      // `sent` passa a contar entrega REAL (algum canal recebeu), não tentativa.
-      if (r.push > 0 || r.telegram) sent += 1;
+      const r = await notifyUser(admin, p.id, { text: summary.text, url: "/toube" });
+      if (r.push > 0 || sessionId) sent += 1;
     } catch (err) {
       console.error(`notifyUser failed for ${p.id}:`, err);
     }
@@ -121,8 +108,15 @@ export async function GET(req: Request) {
         : skippedCategory > 0
           ? "Categoria desativada pelo usuário."
           : undefined),
-    metadata: { sent, skippedWindow, skippedCategory, profiles: profiles.length, forced: force },
+    metadata: {
+      sent,
+      threadsCreated,
+      skippedWindow,
+      skippedCategory,
+      profiles: profiles.length,
+      forced: force,
+    },
   });
 
-  return NextResponse.json({ ok: true, sent, skippedWindow, skippedCategory });
+  return NextResponse.json({ ok: true, sent, threadsCreated, skippedWindow, skippedCategory });
 }
