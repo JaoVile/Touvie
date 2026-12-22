@@ -55,7 +55,12 @@ export async function LancamentosTab({ userId, categories, month, filters }: Pro
 
   const ninetyDaysAgo = new Date(Date.UTC(y, m - 1, 1 - 90)).toISOString().slice(0, 10);
 
-  const [{ data: txRows }, { data: installmentRows }, { data: insightRows }] = await Promise.all([
+  const [
+    { data: txRows },
+    { data: installmentRows },
+    { data: insightRows },
+    { data: pluggyAccountRows },
+  ] = await Promise.all([
     txQuery,
     supabase
       .from("transactions")
@@ -80,6 +85,11 @@ export async function LancamentosTab({ userId, categories, month, filters }: Pro
       .gte("occurred_on", ninetyDaysAgo)
       .lte("occurred_on", monthEnd)
       .limit(1000),
+    supabase
+      .from("pluggy_accounts")
+      .select("external_account_id, name, account_type, balance_cents, synced_at")
+      .eq("user_id", userId)
+      .order("name", { ascending: true }),
   ]);
 
   const categoryMap = new Map(categories.map((c) => [c.id, c]));
@@ -294,7 +304,16 @@ export async function LancamentosTab({ userId, categories, month, filters }: Pro
         <h2 className="mb-3 text-sm font-semibold">Novo lançamento</h2>
         <TransactionForm categories={categories} />
         <ImportStatementCard />
-        <PluggySyncCard configured={isPluggyConfigured()} />
+        <PluggySyncCard
+          configured={isPluggyConfigured()}
+          accounts={(pluggyAccountRows ?? []).map((a) => ({
+            external_account_id: String(a.external_account_id),
+            name: String(a.name),
+            account_type: String(a.account_type),
+            balance_cents: Number(a.balance_cents),
+            synced_at: String(a.synced_at),
+          }))}
+        />
       </GlassCard>
     </div>
   );

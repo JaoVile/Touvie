@@ -204,6 +204,16 @@ export type Database = {
         category_id: string | null;
         created_at: Timestamptz;
       }>;
+      pluggy_accounts: Table<{
+        user_id: string;
+        external_account_id: string;
+        item_id: string;
+        name: string;
+        account_type: string;
+        balance_cents: number;
+        currency_code: string;
+        synced_at: Timestamptz;
+      }>;
       transactions: Table<{
         id: string;
         user_id: string;

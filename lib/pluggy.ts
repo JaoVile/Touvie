@@ -183,6 +183,17 @@ export async function syncPluggyForUser(
   const apiKey = await createPluggyApiKey(config.clientId, config.clientSecret);
 
   const mapped: Array<NonNullable<ReturnType<typeof mapPluggyTransaction>>> = [];
+  const accountRows: Array<{
+    user_id: string;
+    external_account_id: string;
+    item_id: string;
+    name: string;
+    account_type: string;
+    balance_cents: number;
+    currency_code: string;
+    synced_at: string;
+  }> = [];
+  const syncedAt = new Date().toISOString();
   let accountsSynced = 0;
   const errors: string[] = [];
 
@@ -191,6 +202,16 @@ export async function syncPluggyForUser(
       const accounts = await fetchPluggyAccounts(apiKey, itemId);
       for (const acc of accounts) {
         accountsSynced += 1;
+        accountRows.push({
+          user_id: userId,
+          external_account_id: acc.id,
+          item_id: itemId,
+          name: (acc.name || "Conta Pluggy").slice(0, 120),
+          account_type: (acc.type || "BANK").slice(0, 40),
+          balance_cents: Number.isFinite(acc.balance) ? Math.round(acc.balance * 100) : 0,
+          currency_code: (acc.currencyCode || "BRL").slice(0, 8),
+          synced_at: syncedAt,
+        });
         try {
           const txs = await fetchPluggyTransactions(apiKey, acc.id, fromISO, toISO);
           for (const tx of txs) {
@@ -204,6 +225,15 @@ export async function syncPluggyForUser(
       }
     } catch (err) {
       errors.push(err instanceof Error ? err.message : `Erro ao ler item ${itemId}`);
+    }
+  }
+
+  if (accountRows.length > 0) {
+    const { error: accErr } = await supabase
+      .from("pluggy_accounts")
+      .upsert(accountRows, { onConflict: "user_id,external_account_id" });
+    if (accErr) {
+      errors.push(`Erro ao salvar saldos das contas: ${accErr.message}`);
     }
   }
 
