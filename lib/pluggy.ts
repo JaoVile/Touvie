@@ -136,8 +136,8 @@ export async function fetchPluggyTransactions(
   const out: PluggyTransaction[] = [];
   const params = new URLSearchParams({
     accountId,
-    from: fromISO,
-    to: toISO,
+    dateFrom: fromISO,
+    dateTo: toISO,
   });
   let nextPath: string | null = `?${params.toString()}`;
   const maxPages = 15;

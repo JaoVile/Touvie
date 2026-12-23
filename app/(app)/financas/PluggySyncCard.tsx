@@ -33,8 +33,8 @@ export function PluggySyncCard({
         return;
       }
       const base = `${res.imported ?? 0} novo(s) · ${res.skipped ?? 0} já existente(s) · ${res.accountsSynced ?? 0} conta(s).`;
-      const warn = res.warnings?.length ? ` (${res.warnings.length} aviso)` : "";
-      setStatus({ tone: "ok", text: base + warn });
+      const warn = res.warnings?.length ? ` Aviso: ${res.warnings[0]}` : "";
+      setStatus({ tone: res.warnings?.length ? "err" : "ok", text: base + warn });
     });
   }
 
