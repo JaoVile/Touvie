@@ -60,31 +60,34 @@ export default async function FinancasPage({ searchParams }: { searchParams: SP 
     .toISOString()
     .slice(0, 10);
 
-  const [categoriesRes, balancesRes, pendingBillsRes, monthTxRes] = await Promise.all([
-    supabase
-      .from("finance_categories")
-      .select("id, name, kind, emoji, color, archived")
-      .eq("user_id", userId)
-      .eq("archived", false)
-      .order("name"),
-    supabase.from("finance_account_balances").select("current_cents").eq("user_id", userId),
-    // "A pagar": só conta o que vence até o fim do mês atual (mês corrente +
-    // atrasadas). Meses futuros já cadastrados não inflam o total.
-    supabase
-      .from("bills")
-      .select("amount_cents")
-      .eq("user_id", userId)
-      .is("paid_at", null)
-      .lte("due_date", curMonthEnd),
-    supabase
-      .from("transactions")
-      .select("amount_cents, kind")
-      .eq("user_id", userId)
-      .eq("is_recurring", false)
-      .eq("exclude_from_totals", false)
-      .gte("occurred_on", curMonthStart)
-      .lte("occurred_on", curMonthEnd),
-  ]);
+  const [categoriesRes, balancesRes, pendingBillsRes, monthTxRes, pluggyAccRes] = await Promise.all(
+    [
+      supabase
+        .from("finance_categories")
+        .select("id, name, kind, emoji, color, archived")
+        .eq("user_id", userId)
+        .eq("archived", false)
+        .order("name"),
+      supabase.from("finance_account_balances").select("current_cents").eq("user_id", userId),
+      // "Fatura do mês": só conta o que vence até o fim do mês atual (mês corrente +
+      // atrasadas). Parcelas futuras não inflam o valor.
+      supabase
+        .from("bills")
+        .select("amount_cents")
+        .eq("user_id", userId)
+        .is("paid_at", null)
+        .lte("due_date", curMonthEnd),
+      supabase
+        .from("transactions")
+        .select("amount_cents, kind")
+        .eq("user_id", userId)
+        .eq("is_recurring", false)
+        .eq("exclude_from_totals", false)
+        .gte("occurred_on", curMonthStart)
+        .lte("occurred_on", curMonthEnd),
+      supabase.from("pluggy_accounts").select("account_type, balance_cents").eq("user_id", userId),
+    ],
+  );
 
   const categories = (categoriesRes.data ?? []) as Array<{
     id: string;
@@ -95,8 +98,16 @@ export default async function FinancasPage({ searchParams }: { searchParams: SP 
     archived: boolean;
   }>;
 
-  // Saldo total = soma de tudo (o "um total só").
+  // Saldo total manual (fallback quando não há contas Pluggy).
   const saldoTotal = (balancesRes.data ?? []).reduce((s, b) => s + (b.current_cents as number), 0);
+  const pluggyRows = pluggyAccRes.data ?? [];
+  const pluggyBankRows = pluggyRows.filter((a) => a.account_type !== "CREDIT");
+  const pluggyCreditRows = pluggyRows.filter((a) => a.account_type === "CREDIT");
+  const hasPluggyBank = pluggyBankRows.length > 0;
+  const emConta = hasPluggyBank
+    ? pluggyBankRows.reduce((s, a) => s + (a.balance_cents as number), 0)
+    : saldoTotal;
+  const limiteComprometido = pluggyCreditRows.reduce((s, a) => s + (a.balance_cents as number), 0);
   const aPagar = (pendingBillsRes.data ?? []).reduce((s, b) => s + (b.amount_cents as number), 0);
   const monthTotals = (monthTxRes.data ?? []).reduce(
     (acc, t) => {
@@ -124,7 +135,6 @@ export default async function FinancasPage({ searchParams }: { searchParams: SP 
       .from("bills")
       .select("id, title, amount_cents, due_date, paid_at, recurrence_rule, category_id, notes")
       .eq("user_id", userId)
-      .lte("due_date", curMonthEnd)
       .order("due_date", { ascending: true });
     bills = data ?? [];
   }
@@ -178,11 +188,11 @@ export default async function FinancasPage({ searchParams }: { searchParams: SP 
   }
 
   const subtitleByTab: Record<FinanceTab, string> = {
-    lancamentos: "O que entrou e o que saiu.",
-    contas: "Vencimentos e status de pagamento.",
+    lancamentos: "Saldo real, bancos conectados e fluxo do mês.",
+    contas: "Fatura do mês, parcelas futuras e vencimentos.",
     caixinhas: "Orçamento por categoria — controle onde vai cada real.",
     graficos: "Pra onde o dinheiro está indo.",
-    setup: "Saldo e categorias.",
+    setup: "Saldo, regras e categorias.",
   };
 
   const noCategories = categories.length === 0;
@@ -200,7 +210,13 @@ export default async function FinancasPage({ searchParams }: { searchParams: SP 
         />
       </Reveal>
       {!noCategories ? (
-        <ResumoStrip saldoTotal={saldoTotal} aPagar={aPagar} sobraMes={sobraMes} />
+        <ResumoStrip
+          emConta={emConta}
+          aPagar={aPagar}
+          sobraMes={sobraMes}
+          hasPluggyBank={hasPluggyBank}
+          limiteComprometido={limiteComprometido}
+        />
       ) : null}
       <Tabs current={tab} />
 

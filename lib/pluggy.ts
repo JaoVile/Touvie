@@ -27,6 +27,10 @@ export type PluggyTransaction = {
   date: string;
   type?: "DEBIT" | "CREDIT" | string;
   status?: string;
+  creditCardMetadata?: {
+    installmentNumber?: number | null;
+    totalInstallments?: number | null;
+  } | null;
 };
 
 export type PluggySyncResult = {
@@ -130,36 +134,83 @@ export async function fetchPluggyTransactions(
   toISO: string,
 ): Promise<PluggyTransaction[]> {
   const out: PluggyTransaction[] = [];
-  let page = 1;
-  const maxPages = 10;
+  const params = new URLSearchParams({
+    accountId,
+    from: fromISO,
+    to: toISO,
+  });
+  let nextPath: string | null = `?${params.toString()}`;
+  const maxPages = 15;
+  let pages = 0;
 
-  while (page <= maxPages) {
-    const params = new URLSearchParams({
-      accountId,
-      from: fromISO,
-      to: toISO,
-      pageSize: "500",
-      page: String(page),
-    });
-    const res = await fetch(`${PLUGGY_BASE_URL}/transactions?${params.toString()}`, {
+  while (nextPath && pages < maxPages) {
+    pages += 1;
+    const url = nextPath.startsWith("http")
+      ? nextPath
+      : `${PLUGGY_BASE_URL}/v2/transactions${nextPath.startsWith("?") ? nextPath : `?${nextPath}`}`;
+    const res = await fetch(url, {
       headers: { "X-API-KEY": apiKey },
       cache: "no-store",
     });
     if (!res.ok) {
-      throw new Error(`Pluggy transactions falhou para conta ${accountId} (${res.status}).`);
+      throw new Error(`Pluggy v2/transactions falhou para conta ${accountId} (${res.status}).`);
     }
     const data = (await res.json()) as {
       results?: PluggyTransaction[];
-      totalPages?: number;
+      next?: string | null;
     };
     const batch = data.results ?? [];
     out.push(...batch);
-    const totalPages = data.totalPages ?? 1;
-    if (page >= totalPages || batch.length === 0) break;
-    page += 1;
+    nextPath = typeof data.next === "string" && data.next.trim() ? data.next.trim() : null;
+    if (batch.length === 0) break;
   }
 
   return out;
+}
+
+const EXCLUDE_PATTERNS = [
+  "joao marcos",
+  "joão marcos",
+  "resgate rdb",
+  "aplicacao rdb",
+  "aplicação rdb",
+  "dinheiro retirado",
+  "dinheiro guardado",
+  "pagamento de fatura",
+  "pagamento recebido",
+  "devolucao de pix",
+  "devolução de pix",
+];
+
+function shouldExcludePluggyTransaction(description: string): boolean {
+  const lower = description.toLowerCase();
+  return EXCLUDE_PATTERNS.some((p) => lower.includes(p));
+}
+
+function parseInstallment(
+  tx: PluggyTransaction,
+  description: string,
+): { installment_number: number | null; installment_total: number | null } {
+  const metaNum = tx.creditCardMetadata?.installmentNumber;
+  const metaTotal = tx.creditCardMetadata?.totalInstallments;
+  if (
+    typeof metaNum === "number" &&
+    typeof metaTotal === "number" &&
+    metaTotal > 1 &&
+    metaNum >= 1 &&
+    metaNum <= metaTotal
+  ) {
+    return { installment_number: metaNum, installment_total: metaTotal };
+  }
+  const match = description.match(/\b(\d{1,2})\/(\d{1,2})\b/);
+  if (match) {
+    const n = Number.parseInt(match[1], 10);
+    const t = Number.parseInt(match[2], 10);
+    if (t > 1 && t <= 48 && n >= 1 && n <= t) {
+      return { installment_number: n, installment_total: t };
+    }
+  }
+  return { installment_number: null, installment_total: null };
 }
 
 export function mapPluggyTransaction(
@@ -171,6 +222,9 @@ export function mapPluggyTransaction(
   amount_cents: number;
   kind: "income" | "expense";
   description: string;
+  exclude_from_totals: boolean;
+  installment_number: number | null;
+  installment_total: number | null;
 } | null {
   const amountCents = Math.round(Math.abs(tx.amount) * 100);
   if (!Number.isFinite(amountCents) || amountCents <= 0) return null;
@@ -190,6 +244,7 @@ export function mapPluggyTransaction(
     "Lançamento Pluggy"
   ).trim();
   const description = rawDesc.slice(0, 200);
+  const { installment_number, installment_total } = parseInstallment(tx, description);
 
   return {
     external_id: `pluggy:${tx.id}`,
@@ -197,6 +252,9 @@ export function mapPluggyTransaction(
     amount_cents: amountCents,
     kind,
     description,
+    exclude_from_totals: shouldExcludePluggyTransaction(description),
+    installment_number,
+    installment_total,
   };
 }
 
@@ -331,6 +389,9 @@ export async function syncPluggyForUser(
       occurred_on: r.occurred_on,
       description: r.description,
       external_id: r.external_id,
+      exclude_from_totals: r.exclude_from_totals,
+      installment_number: r.installment_number,
+      installment_total: r.installment_total,
       is_recurring: false,
       recurrence_rule: null,
       reminder_enabled: false,

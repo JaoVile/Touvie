@@ -1,33 +1,51 @@
 "use client";
 
+import type { ReactNode } from "react";
 import { MaskedBRL } from "./PrivacyProvider";
 
 interface Props {
-  saldoTotal: number; // soma de tudo
-  aPagar: number; // contas pendentes
-  sobraMes: number; // receitas - despesas do mês corrente
+  emConta: number;
+  aPagar: number;
+  sobraMes: number;
+  hasPluggyBank?: boolean;
+  limiteComprometido?: number;
 }
 
-export function ResumoStrip({ saldoTotal, aPagar, sobraMes }: Props) {
+export function ResumoStrip({
+  emConta,
+  aPagar,
+  sobraMes,
+  hasPluggyBank = false,
+  limiteComprometido = 0,
+}: Props) {
+  const faturaHint: ReactNode =
+    limiteComprometido > 0 ? (
+      <>
+        limite: <MaskedBRL cents={limiteComprometido} />
+      </>
+    ) : (
+      "contas do mês"
+    );
+
   return (
     <div className="mb-4 grid grid-cols-3 gap-2">
       <Card
-        label="Saldo total"
-        cents={saldoTotal}
-        color={saldoTotal >= 0 ? "var(--color-fg)" : "var(--color-danger)"}
-        hint="tudo o que você tem"
+        label="Em conta"
+        cents={emConta}
+        color={emConta >= 0 ? "var(--color-fg)" : "var(--color-danger)"}
+        hint={hasPluggyBank ? "saldo real Pluggy" : "saldo atual"}
       />
       <Card
-        label="A pagar"
+        label="Fatura do mês"
         cents={aPagar}
         color={aPagar > 0 ? "var(--color-accent)" : "var(--color-fg-muted)"}
-        hint="contas pendentes"
+        hint={faturaHint}
       />
       <Card
         label="Sobra do mês"
         cents={sobraMes}
         color={sobraMes >= 0 ? "var(--color-success)" : "var(--color-danger)"}
-        hint="receitas − despesas"
+        hint="real sem Pix próprio"
       />
     </div>
   );
@@ -42,7 +60,7 @@ function Card({
   label: string;
   cents: number;
   color: string;
-  hint: string;
+  hint: ReactNode;
 }) {
   return (
     <div
@@ -58,7 +76,7 @@ function Card({
       <div className="mt-0.5 font-mono text-base font-semibold sm:text-lg" style={{ color }}>
         <MaskedBRL cents={cents} />
       </div>
-      <div className="mt-0.5 text-[10px]" style={{ color: "var(--color-fg-subtle)" }}>
+      <div className="mt-0.5 truncate text-[10px]" style={{ color: "var(--color-fg-subtle)" }}>
         {hint}
       </div>
     </div>

@@ -7,11 +7,11 @@ import Link from "next/link";
 export type FinanceTab = "lancamentos" | "contas" | "caixinhas" | "graficos" | "setup";
 
 const TABS: Array<{ id: FinanceTab; label: string; icon: LucideIcon }> = [
-  { id: "lancamentos", label: "Lançamentos", icon: Receipt },
-  { id: "contas", label: "Contas", icon: CalendarDays },
+  { id: "lancamentos", label: "Visão geral", icon: Receipt },
+  { id: "contas", label: "Contas & 10x", icon: CalendarDays },
   { id: "caixinhas", label: "Caixinhas", icon: PiggyBank },
-  { id: "graficos", label: "Gráficos", icon: BarChart3 },
-  { id: "setup", label: "Setup", icon: Wrench },
+  { id: "graficos", label: "Análises", icon: BarChart3 },
+  { id: "setup", label: "Ajustes", icon: Wrench },
 ];
 
 export function Tabs({ current }: { current: FinanceTab }) {

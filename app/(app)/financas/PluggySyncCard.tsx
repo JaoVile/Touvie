@@ -75,7 +75,9 @@ export function PluggySyncCard({
                   <div className="min-w-0">
                     <div className="truncate font-medium text-[#f5f2ea]">{acc.name}</div>
                     <div className="text-[10px]" style={{ color: "var(--color-fg-subtle)" }}>
-                      {acc.account_type === "CREDIT" ? "Cartão / Fatura" : "Saldo atual"}
+                      {acc.account_type === "CREDIT"
+                        ? "Limite comprometido (incl. parcelas)"
+                        : "Saldo atual"}
                     </div>
                   </div>
                   <span
@@ -83,7 +85,7 @@ export function PluggySyncCard({
                     style={{
                       color:
                         acc.account_type === "CREDIT"
-                          ? "var(--color-danger)"
+                          ? "var(--color-accent)"
                           : "var(--color-success)",
                     }}
                   >
