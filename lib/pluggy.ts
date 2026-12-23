@@ -67,6 +67,46 @@ export async function createPluggyApiKey(clientId: string, clientSecret: string)
   return data.apiKey;
 }
 
+export async function createPluggyConnectToken(options?: {
+  clientUserId?: string;
+  itemId?: string;
+  avoidDuplicates?: boolean;
+}): Promise<string> {
+  const clientId = process.env.PLUGGY_CLIENT_ID?.trim();
+  const clientSecret = process.env.PLUGGY_CLIENT_SECRET?.trim();
+  if (!clientId || !clientSecret) {
+    throw new Error("Pluggy não configurado. Defina PLUGGY_CLIENT_ID e PLUGGY_CLIENT_SECRET.");
+  }
+
+  const apiKey = await createPluggyApiKey(clientId, clientSecret);
+  const body: Record<string, unknown> = {};
+  if (options?.itemId) body.itemId = options.itemId;
+  if (options?.clientUserId || options?.avoidDuplicates !== undefined) {
+    body.options = {
+      ...(options.clientUserId ? { clientUserId: options.clientUserId } : {}),
+      ...(options.avoidDuplicates !== undefined
+        ? { avoidDuplicates: options.avoidDuplicates }
+        : {}),
+    };
+  }
+
+  const res = await fetch(`${PLUGGY_BASE_URL}/connect_token`, {
+    method: "POST",
+    headers: {
+      "Content-Type": "application/json",
+      "X-API-KEY": apiKey,
+    },
+    body: JSON.stringify(body),
+    cache: "no-store",
+  });
+  if (!res.ok) {
+    throw new Error(`Pluggy connect_token falhou (${res.status}).`);
+  }
+  const data = (await res.json()) as { accessToken?: string };
+  if (!data.accessToken) throw new Error("Pluggy connect_token não retornou accessToken.");
+  return data.accessToken;
+}
+
 export async function fetchPluggyAccounts(
   apiKey: string,
   itemId: string,
