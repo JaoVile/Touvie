@@ -241,7 +241,7 @@ export default async function FinancasPage({ searchParams }: { searchParams: SP 
       ) : tab === "graficos" ? (
         <GraficosTab userId={userId} categories={categories} />
       ) : (
-        <SetupTab saldoTotal={saldoTotal} categories={categories} />
+        <SetupTab saldoTotal={emConta} categories={categories} />
       )}
     </PrivacyProvider>
   );
