@@ -17,6 +17,7 @@ export type GeminiChatResponse = {
         id?: string;
         type?: "function";
         function?: { name?: string; arguments?: string };
+        extra_content?: Record<string, unknown>;
       }[];
     };
   }[];
@@ -27,6 +28,7 @@ type GeminiToolCallDelta = {
   id?: string;
   type?: "function";
   function?: { name?: string; arguments?: string };
+  extra_content?: Record<string, unknown>;
 };
 
 type GeminiChatStreamChunk = {
@@ -231,7 +233,12 @@ export async function geminiChatStream(
   let sawToolCalls = false;
   const toolCallsMap = new Map<
     number,
-    { id?: string; type?: "function"; function: { name: string; arguments: string } }
+    {
+      id?: string;
+      type?: "function";
+      function: { name: string; arguments: string };
+      extra_content?: Record<string, unknown>;
+    }
   >();
 
   const processLine = (rawLine: string) => {
@@ -266,6 +273,7 @@ export async function geminiChatStream(
         if (tc.type) entry.type = tc.type;
         if (tc.function?.name) entry.function.name += tc.function.name;
         if (tc.function?.arguments) entry.function.arguments += tc.function.arguments;
+        if (tc.extra_content) entry.extra_content = tc.extra_content;
       }
     }
 
